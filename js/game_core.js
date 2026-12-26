@@ -5,9 +5,9 @@
 
 let scoringTargets = [];
 let maxScore = 0;
-let categoryHits = { gist: 0, setting: 0, mood: 0 }; 
-let alreadyHitWords = []; 
-const CLEAR_THRESHOLD = 1; 
+let categoryHits = { gist: 0, setting: 0, mood: 0 };
+let alreadyHitWords = [];
+const CLEAR_THRESHOLD = 1;
 let currentEarnedScore = 0;
 let isFormatting = false;
 
@@ -16,30 +16,30 @@ const liveScoreDisplay = document.getElementById('live-score');
 
 const AudioContext = window.AudioContext || window.webkitAudioContext;
 let audioCtx;
-function initAudio() { if (!audioCtx) audioCtx = new AudioContext(); }
+function initAudio() { if (!audioCtx && AudioContext) audioCtx = new AudioContext(); }
 
 function playHitSound(isPerfect = false) {
     if (!audioCtx) return;
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    
+
     const osc = audioCtx.createOscillator();
     const gainNode = audioCtx.createGain();
-    
+
     if (isPerfect) {
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime); 
-        osc.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.05); 
-        osc.frequency.setValueAtTime(1567.98, audioCtx.currentTime + 0.1); 
+        osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime);
+        osc.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.05);
+        osc.frequency.setValueAtTime(1567.98, audioCtx.currentTime + 0.1);
     } else {
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(880, audioCtx.currentTime); 
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
         osc.frequency.exponentialRampToValueAtTime(1760, audioCtx.currentTime + 0.1);
     }
-    
+
     gainNode.gain.setValueAtTime(0, audioCtx.currentTime);
     gainNode.gain.linearRampToValueAtTime(0.1, audioCtx.currentTime + 0.02);
     gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
-    
+
     osc.connect(gainNode);
     gainNode.connect(audioCtx.destination);
     osc.start();
@@ -49,22 +49,22 @@ function playHitSound(isPerfect = false) {
 // ★修正：cafeData固定ではなく、現在選択されているシーンのデータを使用する
 function setupGameData() {
     scoringTargets = []; maxScore = 0; categoryHits = { gist: 0, setting: 0, mood: 0 };
-    
+
     const currentData = window.currentSceneData;
     if (!currentData) return;
 
     if (currentData.elements) {
         currentData.elements.forEach(el => {
-            let bucket = 'setting'; 
+            let bucket = 'setting';
             const isPrimary = el.importance === 'primary';
             const cat = (el.category || '').toLowerCase();
             const name = (el.name || '').toLowerCase();
 
-            if (cat === 'person' || cat === 'animal' || cat === 'people' || (isPrimary && cat === 'food_and_drink')) { 
-                bucket = 'gist'; 
-            } else if (['lighting', 'environment', 'decoration', 'mood', 'atmosphere', 'nature', 'abstract', 'weather'].includes(cat) || 
-                       name.includes('sunlight') || name.includes('light') || name.includes('atmosphere') || name.includes('mood')) { 
-                bucket = 'mood'; 
+            if (cat === 'person' || cat === 'animal' || cat === 'people' || (isPrimary && cat === 'food_and_drink')) {
+                bucket = 'gist';
+            } else if (['lighting', 'environment', 'decoration', 'mood', 'atmosphere', 'nature', 'abstract', 'weather'].includes(cat) ||
+                       name.includes('sunlight') || name.includes('light') || name.includes('atmosphere') || name.includes('mood')) {
+                bucket = 'mood';
             }
 
             let wordsArray = [];
@@ -81,7 +81,7 @@ function setupGameData() {
                 const wordCount = cleanPhrase.split(' ').length;
                 let weight = wordCount >= 4 ? 10 : (wordCount >= 2 ? 6 : 3);
                 scoringTargets.push({ id: el.id, bucket: bucket, targetPhrase: cleanPhrase, weight: weight, earnedPoints: 0 });
-                maxScore += weight; 
+                maxScore += weight;
             });
         });
     }
@@ -126,17 +126,17 @@ function updateCoverageDisplay(rawText) {
         categoryHits = { gist: 0, setting: 0, mood: 0 };
         alreadyHitWords = [];
         scoringTargets.forEach(t => t.earnedPoints = 0);
-        updateFocusButtonStyles(); 
+        updateFocusButtonStyles();
         setGauge(0, "#1a1a1a");
         return;
     }
 
-    const targetScore = maxScore * 0.12; 
-    let baseCoverage = Math.floor((currentEarnedScore / targetScore) * 100);
+    const targetScore = maxScore * 0.12;
+    let baseCoverage = targetScore > 0 ? Math.floor((currentEarnedScore / targetScore) * 100) : 0;
     const textTrimmed = rawText.trim();
     const words = textTrimmed.split(/\s+/);
     const hasCapital = /[A-Z]/.test(textTrimmed);
-    const hasPeriod = /[.!?]/.test(textTrimmed); 
+    const hasPeriod = /[.!?]/.test(textTrimmed);
     const hasOneValidSentence = hasCapital && hasPeriod && words.length >= 3;
     const isTextCompleted = /[.!?]$/.test(textTrimmed);
     const allCategoriesHit = (categoryHits.gist >= CLEAR_THRESHOLD && categoryHits.setting >= CLEAR_THRESHOLD && categoryHits.mood >= CLEAR_THRESHOLD);
@@ -144,24 +144,24 @@ function updateCoverageDisplay(rawText) {
     let finalCoverage = baseCoverage;
 
     if (!hasOneValidSentence) {
-        finalCoverage = Math.min(finalCoverage, 50); 
+        finalCoverage = Math.min(finalCoverage, 50);
     } else {
         if (allCategoriesHit) {
             if (isTextCompleted) {
-                finalCoverage = 100; 
+                finalCoverage = 100;
             } else {
-                finalCoverage = 95;  
+                finalCoverage = 95;
             }
         } else {
-            finalCoverage = Math.min(finalCoverage, 80); 
+            finalCoverage = Math.min(finalCoverage, 80);
         }
     }
 
     if (finalCoverage > 100) finalCoverage = 100;
     let color = "#1a1a1a";
-    if (finalCoverage === 100) color = "#10b981"; 
-    else if (hasOneValidSentence && finalCoverage > 50) color = "#3b82f6"; 
-    else if (!hasOneValidSentence && baseCoverage > 50) color = "#f59e0b"; 
+    if (finalCoverage === 100) color = "#10b981";
+    else if (hasOneValidSentence && finalCoverage > 50) color = "#3b82f6";
+    else if (!hasOneValidSentence && baseCoverage > 50) color = "#f59e0b";
     setGauge(finalCoverage, color);
 }
 
@@ -189,6 +189,7 @@ function saveCaretPosition(context) {
     const selection = window.getSelection();
     if (selection.rangeCount === 0) return 0;
     const range = selection.getRangeAt(0);
+    if (!context.contains(range.endContainer)) return context.innerText.length;
     const preCaretRange = range.cloneRange();
     preCaretRange.selectNodeContents(context);
     preCaretRange.setEnd(range.endContainer, range.endOffset);
@@ -207,7 +208,7 @@ function restoreCaretPosition(context, caretPos) {
     range.collapse(true);
 
     while (!stop && (node = nodeStack.pop())) {
-        if (node.nodeType === 3) { 
+        if (node.nodeType === 3) {
             const nextCharIndex = charIndex + node.length;
             if (!foundStart && caretPos >= charIndex && caretPos <= nextCharIndex) {
                 range.setStart(node, caretPos - charIndex);
@@ -226,23 +227,26 @@ function restoreCaretPosition(context, caretPos) {
 
 function boldMatchedWords() {
     const caretPos = saveCaretPosition(userInput);
-    let htmlContent = userInput.innerText; 
-    const wordsToHighlight = alreadyHitWords.filter(w => w.length > 3 || w === 'cup' || w === 'bun');
-    wordsToHighlight.forEach(word => {
-        const regex = new RegExp(`\\b(${word})\\b`, 'gi');
-        htmlContent = htmlContent.replace(regex, `<span class="matched-word">$1</span>`);
-    });
-    userInput.innerHTML = htmlContent;
+    const text = userInput.innerText;
+    const matched = new Set(alreadyHitWords.filter(w=>w.length>3||w==='cup'||w==='bun').map(w=>w.toLowerCase()));
+    const fragment=document.createDocumentFragment();
+    for(const token of text.split(/([A-Za-z0-9']+)/g)){
+        if(matched.has(token.toLowerCase())){
+            const span=document.createElement('span');span.className='matched-word';span.textContent=token;fragment.append(span);
+        }else fragment.append(document.createTextNode(token));
+    }
+    userInput.replaceChildren(fragment);
     restoreCaretPosition(userInput, caretPos);
 }
 
-userInput.addEventListener('input', () => {
-    if (isFormatting) return; 
-    initAudio(); 
+userInput.addEventListener('input', (event) => {
+    if (isFormatting || event.isComposing) return;
+    if(userInput.innerText.length>12000) userInput.textContent=userInput.innerText.slice(0,12000);
+    initAudio();
     const rawText = userInput.innerText;
     const textForTyping = rawText.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, " ");
     const inputWords = textForTyping.split(/\s+/);
-    
+
     let tempCategoryHits = { gist: 0, setting: 0, mood: 0 };
     let tempEarnedScore = 0;
     let newHitFound = false;
@@ -250,10 +254,11 @@ userInput.addEventListener('input', () => {
 
     const stopWords = ['a', 'an', 'the', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'of', 'for', 'to', 'with', 'it', 'we', 'they', 'he', 'she'];
 
+    alreadyHitWords = [];
     scoringTargets.forEach(target => {
         const targetWords = target.targetPhrase.split(' ');
         let sigWords = targetWords.filter(w => !stopWords.includes(w));
-        if (sigWords.length === 0) sigWords = targetWords; 
+        if (sigWords.length === 0) sigWords = targetWords;
         let matchCount = 0;
         sigWords.forEach(tw => {
             if (inputWords.includes(tw)) {
@@ -271,7 +276,7 @@ userInput.addEventListener('input', () => {
         }
         if (pointsToAward > 0) {
             tempEarnedScore += pointsToAward;
-            if (matchRatio >= 0.40) tempCategoryHits[target.bucket]++; 
+            if (matchRatio >= 0.40) tempCategoryHits[target.bucket]++;
         }
         if (pointsToAward > target.earnedPoints) {
             newHitFound = true;
@@ -283,11 +288,17 @@ userInput.addEventListener('input', () => {
     currentEarnedScore = tempEarnedScore;
     categoryHits = tempCategoryHits;
     updateCoverageDisplay(rawText);
-    updateFocusButtonStyles(); 
+    updateFocusButtonStyles();
 
     if (newHitFound) {
-        playHitSound(perfectHitFound); 
+        playHitSound(perfectHitFound);
         isFormatting = true;
         try { boldMatchedWords(); } finally { isFormatting = false; }
     }
 });
+userInput.addEventListener('paste', e => {
+    e.preventDefault();
+    const text=(e.clipboardData?.getData('text/plain')||'').slice(0,Math.max(0,12000-userInput.innerText.length));
+    if(text) document.execCommand('insertText',false,text);
+});
+userInput.addEventListener('drop',e=>e.preventDefault());

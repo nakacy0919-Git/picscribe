@@ -318,7 +318,7 @@ body {
 .sugg-en { font-weight: bold; color: #111; }
 .sugg-ja { color: #888; font-size: 12px; }
 
-#user-input { width: 100%; box-sizing: border-box; flex-grow: 1; min-height: 140px; padding: 20px; font-size: 16px; font-family: inherit; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 8px; margin-bottom: 15px; outline: none; line-height: 1.6; transition: all 0.2s; overflow-y: auto; }
+#user-input { white-space: pre-wrap; overflow-wrap: anywhere; width: 100%; box-sizing: border-box; flex-grow: 1; min-height: 140px; padding: 20px; font-size: 16px; font-family: inherit; background: #ffffff; border: 2px solid #e2e8f0; border-radius: 8px; margin-bottom: 15px; outline: none; line-height: 1.6; transition: all 0.2s; overflow-y: auto; }
 #user-input:focus { border-color: #3b82f6; box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15); transform: translateY(-2px); }
 #user-input.hit-flash { border-color: #10b981; background: #f0fdf4; }
 #user-input:empty:before { content: attr(placeholder); color: #94a3b8; pointer-events: none; display: block; }

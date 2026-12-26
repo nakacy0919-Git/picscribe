@@ -14,10 +14,10 @@ const headerEl = document.querySelector('.hint-header');
 if (headerEl && !document.querySelector('.text-size-controls')) {
     const controls = document.createElement('div');
     controls.className = 'text-size-controls';
-    controls.innerHTML = `
-        <button onclick="changeHintTextSize(-1)" title="文字を小さく">A-</button>
-        <button onclick="changeHintTextSize(1)" title="文字を大きく">A+</button>
-    `;
+    for(const [delta,label] of [[-1,'A-'],[1,'A+']]){
+        const button=document.createElement('button');button.type='button';button.textContent=label;
+        button.title=delta<0?'文字を小さく':'文字を大きく';button.addEventListener('click',()=>changeHintTextSize(delta));controls.append(button);
+    }
     headerEl.appendChild(controls);
 }
 
@@ -40,17 +40,22 @@ window.speakText = function(text) {
 };
 
 // 英語と日本語をセットにしたインタラクティブタグ生成
-function createTagHtml(en, ja) {
-    let cleanEn = en.replace(/~/g, '').replace(/'/g, "\\'").trim();
-    return `
-        <div class="f-tag-wrapper" onclick="this.classList.toggle('show-ja')">
-            <div class="f-tag" style="display:flex; align-items:center; text-align:left;">
-                <span class="tts-btn" onclick="event.stopPropagation(); speakText('${cleanEn}')">🔊</span>
-                <span style="flex:1;">${en}</span>
-            </div>
-            <div class="f-tag-ja">${ja}</div>
-        </div>
-    `;
+function makeNode(tag,cls,text){
+    const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;
+}
+function createTag(en,ja){
+    en=String(en??'');ja=String(ja??'');
+    const wrapper=makeNode('div','f-tag-wrapper');
+    const tag=makeNode('div','f-tag');tag.style.cssText='display:flex;align-items:center;text-align:left';
+    const audio=makeNode('button','tts-btn','🔊');audio.type='button';audio.setAttribute('aria-label','読み上げ');
+    audio.addEventListener('click',e=>{e.stopPropagation();speakText(en.replace(/[*~]/g,''));});
+    const phrase=makeNode('span');phrase.style.flex='1';
+    en.split(/(\*[^*]+\*)/g).forEach(t=>phrase.append(t.startsWith('*')&&t.endsWith('*')?makeNode('strong','',t.slice(1,-1)):document.createTextNode(t)));
+    const translate=makeNode('div','f-tag-ja',ja);
+    wrapper.tabIndex=0;wrapper.setAttribute('role','group');
+    wrapper.addEventListener('click',()=>wrapper.classList.toggle('show-ja'));
+    wrapper.addEventListener('keydown',e=>{if(e.target===wrapper&&(e.key==='Enter'||e.key===' ')){e.preventDefault();wrapper.classList.toggle('show-ja');}});
+    tag.append(audio,phrase);wrapper.append(tag,translate);return wrapper;
 }
 
 // ★修正：ヒントの内容を現在のデータ（window.currentSceneData）から動的に生成する関数
@@ -101,19 +106,12 @@ function getDynamicHint(target) {
         hintItems = window.currentSceneData.focus_hints[target];
     }
 
-    let tagsHtml = '';
-    hintItems.forEach(item => {
-        tagsHtml += createTagHtml(item.en, item.ja);
-    });
-
-    return {
-        title: titles[target],
-        content: `<div class="friendly-scaffold">
-            <p class="scaffold-desc">${descriptions[target]}<br><span style="font-size:11.5px;color:#888;">※英単語タップで和訳表示 / 🔊で発音</span></p>
-            <div class="scaffold-group"><div class="scaffold-label">${labels[target]}</div><div class="scaffold-2col">
-            ${tagsHtml}
-            </div></div></div>`
-    };
+    const content=makeNode('div','friendly-scaffold');
+    const desc=makeNode('p','scaffold-desc',descriptions[target].replace(/<\/?strong>/g,'')+' ※英単語タップで和訳表示 / 🔊で発音');
+    const group=makeNode('div','scaffold-group'),grid=makeNode('div','scaffold-2col');
+    for(const item of hintItems||[])grid.append(createTag(item.en,item.ja));
+    group.append(makeNode('div','scaffold-label',labels[target]),grid);content.append(desc,group);
+    return {title:titles[target],content};
 }
 
 // --- Focusボタンのトグル（オンオフ）機能 ---
@@ -144,11 +142,11 @@ focusBtns.forEach(btn => {
         // ★修正：動的ヒントジェネレーターを呼び出す
         const hintData = getDynamicHint(target);
         
-        if (hintTitle) hintTitle.innerHTML = hintData.title;
+        if (hintTitle) hintTitle.textContent = hintData.title;
         if (hintContent) {
             hintContent.style.opacity = 0;
             setTimeout(() => {
-                hintContent.innerHTML = hintData.content;
+                hintContent.replaceChildren(hintData.content);
                 hintContent.style.transition = "opacity 0.2s ease";
                 hintContent.style.opacity = 1;
             }, 10);
@@ -234,55 +232,25 @@ function renderHintPage() {
         return;
     }
 
-    let html = `
-        <div class="friendly-scaffold">
-            <p class="scaffold-desc" style="font-size:11.5px; color:#888;">※英単語タップで和訳表示 / 🔊で発音</p>
-    `;
-    
-    const pageItems = currentHintPages[currentHintPageIdx];
-    let currentGroup = '';
-
-    pageItems.forEach(item => {
-        if (item.groupLabel !== currentGroup) {
-            if (currentGroup !== '') html += `</div></div>`;
-            html += `
-                <div class="scaffold-group" style="margin-top: 5px;">
-                    <div class="scaffold-label">${item.groupLabel}</div>
-                    <div class="scaffold-2col">
-            `;
-            currentGroup = item.groupLabel;
+    const container=makeNode('div','friendly-scaffold');
+    container.append(makeNode('p','scaffold-desc','※英単語タップで和訳表示 / 🔊で発音'));
+    let currentGroup='',grid;
+    for(const item of currentHintPages[currentHintPageIdx]){
+        if(item.groupLabel!==currentGroup){
+            currentGroup=item.groupLabel;
+            const group=makeNode('div','scaffold-group');grid=makeNode('div','scaffold-2col');
+            group.append(makeNode('div','scaffold-label',currentGroup),grid);container.append(group);
         }
-
-        let enText = item.text.replace(/\*(.*?)\*/g, "<strong>$1</strong>");
-        let cleanEnText = item.text.replace(/\*(.*?)\*/g, "$1").replace(/'/g, "\\'"); 
-        let jaText = item.text_ja || item.ja || "（詳細な訳）";
-
-        html += `
-            <div class="f-tag-wrapper" onclick="this.classList.toggle('show-ja')">
-                <div class="f-tag" style="display:flex; align-items:center; text-align:left;">
-                    <span class="tts-btn" onclick="event.stopPropagation(); speakText('${cleanEnText}')">🔊</span>
-                    <span style="flex:1;">${enText}</span>
-                </div>
-                <div class="f-tag-ja">${jaText}</div>
-            </div>
-        `;
-    });
-
-    if (currentGroup !== '') html += `</div></div>`; 
-
-    if (currentHintPages.length > 1) {
-        html += `
-            <div class="pagination-controls" style="display:flex; justify-content: space-between; align-items:center; margin-top: 15px; border-top: 1px dashed #cbd5e1; padding-top: 12px;">
-                <button onclick="changePage(-1)" ${currentHintPageIdx === 0 ? 'disabled' : ''} class="page-btn">◁ 前へ</button>
-                <span style="font-size:12px; font-weight:bold; color:#64748b;">Page ${currentHintPageIdx + 1} / ${currentHintPages.length}</span>
-                <button onclick="changePage(1)" ${currentHintPageIdx === currentHintPages.length - 1 ? 'disabled' : ''} class="page-btn">次へ ▷</button>
-            </div>
-        `;
+        grid.append(createTag(item.text,item.text_ja||item.ja||'（詳細な訳）'));
     }
-
-    html += `</div>`;
-    hintTitle.textContent = `${currentTargetTitleJa} (${currentTargetTitleEn})`;
-    hintContent.innerHTML = html;
+    if(currentHintPages.length>1){
+        const nav=makeNode('div','pagination-controls');nav.style.cssText='display:flex;justify-content:space-between;align-items:center;margin-top:15px';
+        const prev=makeNode('button','page-btn','◁ 前へ'),next=makeNode('button','page-btn','次へ ▷');
+        prev.type=next.type='button';prev.disabled=currentHintPageIdx===0;next.disabled=currentHintPageIdx===currentHintPages.length-1;
+        prev.addEventListener('click',()=>changePage(-1));next.addEventListener('click',()=>changePage(1));
+        nav.append(prev,makeNode('span','',`Page ${currentHintPageIdx+1} / ${currentHintPages.length}`),next);container.append(nav);
+    }
+    hintTitle.textContent=`${currentTargetTitleJa} (${currentTargetTitleEn})`;hintContent.replaceChildren(container);
 }
 
 window.changePage = function(delta) {

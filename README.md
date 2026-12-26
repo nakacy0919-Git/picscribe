@@ -1,0 +1,50 @@
+# PicScribe — English Writing Studio
+
+写真を観察し、例文の構造を理解し、Copy Writingで定着させ、自分の英語を書くためのブラウザ学習ツール。
+
+## 学習内容
+
+- **写真描写**：既存の35シーンをガイド付き練習に再利用。従来の写真描写チャレンジ・語彙ヒント・辞書・音読も維持。
+- **英検Eメール**：3級（質問2つに回答、15–25語）4題、準2級（質問に回答、指定テーマに関する具体的な質問2つ、40–50語）2題。
+- **英検英作文**：3級2題、準2級1題、2級1題。意見＋理由2つ。
+- **5段落エッセイ**：2題。導入、本文3段落、結論。
+- **47題**。英検練習問題はオリジナルであり、公式問題・公式採点ではありません。出題形式の出典は各問題に掲載。
+
+全問題で「型を学ぶ → Copy Writing → 自分で書く（骨組みガイド／ヒントなし） → 振り返る」を利用可能。
+語数・入力一致度・自己チェックは練習補助であり、自動文法添削や英検の合否判定ではない。
+
+## CoPeak integration
+
+CoPeak のユーザー所有リポジトリの commit `6209d63eb8aee4632d58cd33be9a47dec997209f` から、Beat Guide と CMU stress lexicon をバージョン固定で再利用。
+`js/vendor/` と `js/vendor/licenses/CMUDICT.txt` を参照。リズム線はテキストに基づく参考表示で、実際の音響測定・発音採点ではない。
+新規 Writing Studio の読み上げは端末内英語音声のみを選択する。音声が存在しない端末での読み上げは利用できない。
+振り返り画面から英文をコピーし、[CoPeak](https://copeak.pic-speak-story.com/) の学習テキストへ手動で貼り付け可能。英文・アカウント・進捗は自動同期しない。
+
+## Privacy / Security
+
+- Writing Studio で入力した英文はネットワークへ送信しない。既定はメモリ内、明示的に保存すると当該ブラウザの localStorage に残る。共有端末では問題ごとに消去するかブラウザのサイトデータを消去。
+- 辞書APIは検索語のみ送信し、GET・最大64文字・最大10件に制限。キャッシュサイズを制限。未認証APIであるため公開運用の大量リクエスト対策はVercel側のレート制限/WAFを別途検討。
+- 生徒の入力、辞書応答、音声認識テキスト、ヒント内容はDOMテキスト・安全な要素に変換し、HTML文字列の再解釈を回避。
+- VercelにCSP・X-Frame-Options・Referrer-Policy・Permissions-Policy・nosniffを追加。埋め込みを禁止する設定のためLMS iframeに埋め込む必要がある場合は許可オリジンの設計が必要。
+- 外部CDNとWebAssembly実行を必要とする手書きOCRは、安全な自己ホスティング方式の検証まで一時停止。旧写真チャレンジのマイク機能はブラウザ/OS音声認識サービスへ送信され得るため、開始前に明示。
+- 削除した `app.js` は index.html で使用していなかった旧重複実装。
+- 自動本番デプロイ無効の設定を維持。
+
+## テスト
+
+Node.js 22+、Playwright、Chromium が必要。Playwright をインストールし `npx playwright install chromium` を実行した上で：
+
+```sh
+node tests/run-tests.cjs
+# 独自の Chromium 実行ファイルを使う場合:
+CHROMIUM_PATH=/path/to/chromium node tests/run-tests.cjs
+```
+
+全教材の語数・構造、Beat Guide、辞書APIの入力制限、デスクトップと390pxモバイルでの学習操作、保存・削除、既存写真チャレンジ・辞書・レビュー、テキスト型XSS回帰テスト。
+実機iOS/Safari、マイク、音声出力、OCRの自己ホスティング方式と認識実動作、負荷・第三者侵入試験は別途確認すること。
+
+## Third-party notices
+
+- Existing JMdict-derived dictionary data is retained; see existing data provenance.
+- Canvas Confetti 1.6.0 is vendored with its ISC license (`js/vendor/licenses/canvas-confetti.txt`).
+- CMU pronunciation data license is included under `js/vendor/licenses/CMUDICT.txt`.

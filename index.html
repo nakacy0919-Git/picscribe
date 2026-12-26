@@ -5,16 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PicScribe - English Writing Platform</title>
     <!-- 手書き文字認識・アニメーション用ライブラリ -->
-    <script src="https://cdn.jsdelivr.net/npm/tesseract.js@4/dist/tesseract.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script src="js/vendor/canvas-confetti-1.6.0.min.js" defer></script></script>
     <link rel="stylesheet" href="css/style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/writing-studio.css">
 </head>
 <body>
     <!-- 🔽 オープニングアニメーション（スプラッシュ画面） 🔽 -->
     <div id="splash-screen">
         <div class="splash-content">
-            <img src="images/logo.webp" alt="PicScribe Logo" class="splash-logo" onerror="this.src='https://via.placeholder.com/120x120?text=Logo'">
+            <img src="images/logo.webp" alt="PicScribe Logo" class="splash-logo">
             <h1 class="splash-title">
                 <span class="title-pic">Pic</span><span class="title-scribe">Scribe</span>
                 <span class="splash-cursor">|</span>
@@ -30,346 +29,324 @@
         
         <!-- ヘッダー -->
         <header id="app-header">
-            <img src="images/logo.webp" alt="PicScribe Logo" id="app-logo" onerror="this.src='https://via.placeholder.com/120x120?text=Logo'">
+            <img src="images/logo.webp" alt="PicScribe Logo" id="app-logo">
             <div class="header-content">
                 <h1 class="app-title"><span class="title-pic">Pic</span><span class="title-scribe">Scribe</span></h1>
                 <div class="app-subtitle">ENGLISH WRITING PLATFORM</div>
-                <div class="app-desc">写真や画像を英語でタイピングして描写しよう！</div>
+                <div class="app-desc">見る・まねる・組み立てる・自分の英語を書く</div>
             </div>
         </header>
 
         <!-- 🔽 ホーム画面（学習トラック ＆ 画像選択） 🔽 -->
         <div id="selection-screen">
-            <div class="macro-section">
-                <div class="macro-header">
-                    <h2>Choose Your Writing Journey</h2>
-                    <p>目的に合わせたライティング・トラックを選択してください</p>
+            <div class="ws-home">
+                <div class="ws-home-intro">
+                    <div><p class="ws-eyebrow">ENGLISH WRITING STUDIO</p><h2>言いたいことを、英語に。</h2>
+                    <p>写真から一文をつくり、表現をまねて、英検やエッセイに挑戦しよう。</p></div>
+                    <button type="button" class="ws-main-btn" data-studio-group="photo">ガイド付き写真描写を始める →</button>
                 </div>
-                
-                <div class="macro-grid">
-                    <div class="macro-card" onclick="switchMacroCategory('macro-picture', this)">
-                        <div class="macro-bg" style="background-image: url('https://images.unsplash.com/photo-1499951360447-b19be8fe80f5?auto=format&fit=crop&w=800&q=80');"></div>
-                        <div class="macro-overlay"></div>
-                        <div class="macro-content">
-                            <h3>Picture Description</h3>
-                            <p>情景描写・基礎固め</p>
-                        </div>
-                    </div>
-                    <div class="macro-card" onclick="switchMacroCategory('macro-academic', this)">
-                        <div class="macro-bg" style="background-image: url('https://images.unsplash.com/photo-1434030216411-0b793f4b4173?auto=format&fit=crop&w=800&q=80');"></div>
-                        <div class="macro-overlay"></div>
-                        <div class="macro-content">
-                            <h3>Academic & Exam</h3>
-                            <p>資格対策・論理的記述</p>
-                        </div>
-                    </div>
-                    <div class="macro-card" onclick="switchMacroCategory('macro-story', this)">
-                        <div class="macro-bg" style="background-image: url('https://images.unsplash.com/photo-1455390582262-044cdead2708?auto=format&fit=crop&w=800&q=80');"></div>
-                        <div class="macro-overlay"></div>
-                        <div class="macro-content">
-                            <h3>Storytelling</h3>
-                            <p>物語創作・応用表現</p>
-                        </div>
-                    </div>
-                    <div class="macro-card" onclick="switchMacroCategory('macro-dynamic', this)">
-                        <div class="macro-bg" style="background-image: url('https://images.unsplash.com/photo-1611162617474-5b21e879e113?auto=format&fit=crop&w=800&q=80');"></div>
-                        <div class="macro-overlay"></div>
-                        <div class="macro-content">
-                            <h3>Dynamic Media</h3>
-                            <p>動画・プロセス描写</p>
-                        </div>
-                    </div>
+                <div class="ws-track-grid">
+                    <button type="button" class="ws-track" data-studio-group="photo"><img src="images/cafe_woman.webp" alt=""><span><strong>Picture Description</strong><small>写真を見て、動作・背景・詳細を書く</small></span></button>
+                    <button type="button" class="ws-track" data-studio-group="email"><img src="images/library_boy.webp" alt=""><span><strong>E-mail Writing</strong><small>英検3級・準2級 · 返信と質問</small></span></button>
+                    <button type="button" class="ws-track" data-studio-group="opinion"><img src="images/003.webp" alt=""><span><strong>Opinion Writing</strong><small>英検3級・準2級・2級 · 意見と理由</small></span></button>
+                    <button type="button" class="ws-track" data-studio-group="essay"><img src="images/004.webp" alt=""><span><strong>5-Paragraph Essay</strong><small>導入・本文3段落・結論を組み立てる</small></span></button>
                 </div>
             </div>
-
+            <details id="ws-library-toggle"><summary>写真描写チャレンジ（35シーン）を見る</summary>
             <div class="sub-categories-wrapper">
-                <div id="initial-prompt" class="macro-panel active-panel initial-prompt-panel">
-                    <div class="prompt-icon">
-                        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#1a1a1a" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round">
-                            <path d="M12 19V5"></path>
-                            <polyline points="5 12 12 5 19 12"></polyline>
-                        </svg>
-                    </div>
-                    <h3>カテゴリーを選択してください</h3>
-                    <p>上の4つのパネルから、今日の学習目的を選んでスタートしましょう。</p>
-                </div>
-
-                <div id="macro-picture" class="macro-panel">
+                <div id="macro-picture" class="macro-panel active-panel">
                     <div class="category-section">
                         <h2 class="category-title">Daily Life <span>(日常生活)</span></h2>
                         <div class="image-grid">
-                            <div class="image-card" onclick="launchGame('cafe')">
-                                <img src="images/cafe_woman.webp" alt="At a Cafe" onerror="this.src='https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=500&q=80'">
+                            <div class="image-card" data-scene="cafe" role="button" tabindex="0">
+                                <img src="images/cafe_woman.webp" alt="At a Cafe">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">At a Cafe</h3>
                                     <p class="image-card-desc">カフェでくつろぐ女性を描写しよう</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('library_boy')">
-                                <img src="images/library_boy.webp" alt="Library Boy" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="library_boy" role="button" tabindex="0">
+                                <img src="images/library_boy.webp" alt="Library Boy">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Library</h3>
                                     <p class="image-card-desc">図書館で勉強する男子生徒を描写しよう</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_003')">
-                                <img src="images/003.webp" alt="Scene 003" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_003" role="button" tabindex="0">
+                                <img src="images/003.webp" alt="Scene 003">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 003</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">A morning routine</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_004')">
-                                <img src="images/004.webp" alt="Scene 004" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_004" role="button" tabindex="0">
+                                <img src="images/004.webp" alt="Scene 004">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 004</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Study time</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_005')">
-                                <img src="images/005.webp" alt="Scene 005" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_005" role="button" tabindex="0">
+                                <img src="images/005.webp" alt="Scene 005">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 005</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Cooking breakfast</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_006')">
-                                <img src="images/006.webp" alt="Scene 006" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_006" role="button" tabindex="0">
+                                <img src="images/006.webp" alt="Scene 006">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 006</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Reading on the sofa</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_007')">
-                                <img src="images/007.webp" alt="Scene 007" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_007" role="button" tabindex="0">
+                                <img src="images/007.webp" alt="Scene 007">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 007</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Writing in the evening</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_008')">
-                                <img src="images/008.webp" alt="Scene 008" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_008" role="button" tabindex="0">
+                                <img src="images/008.webp" alt="Scene 008">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 008</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Studying English</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_009')">
-                                <img src="images/009.webp" alt="Scene 009" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_009" role="button" tabindex="0">
+                                <img src="images/009.webp" alt="Scene 009">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 009</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Bedtime reading</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_010')">
-                                <img src="images/010.webp" alt="Scene 010" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_010" role="button" tabindex="0">
+                                <img src="images/010.webp" alt="Scene 010">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 010</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Friends at a café</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_011')">
-                                <img src="images/011.webp" alt="Scene 011" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_011" role="button" tabindex="0">
+                                <img src="images/011.webp" alt="Scene 011">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 011</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Frisbee in the park</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_012')">
-                                <img src="images/012.webp" alt="Scene 012" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_012" role="button" tabindex="0">
+                                <img src="images/012.webp" alt="Scene 012">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 012</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Playing together</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_013')">
-                                <img src="images/013.webp" alt="Scene 013" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_013" role="button" tabindex="0">
+                                <img src="images/013.webp" alt="Scene 013">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 013</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Classroom project</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_014')">
-                                <img src="images/014.webp" alt="Scene 014" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_014" role="button" tabindex="0">
+                                <img src="images/014.webp" alt="Scene 014">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 014</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Shopping for clothes</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_015')">
-                                <img src="images/015.webp" alt="Scene 015" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_015" role="button" tabindex="0">
+                                <img src="images/015.webp" alt="Scene 015">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 015</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Family dinner</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_016')">
-                                <img src="images/016.webp" alt="Scene 016" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_016" role="button" tabindex="0">
+                                <img src="images/016.webp" alt="Scene 016">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 016</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">At the station</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_017')">
-                                <img src="images/017.webp" alt="Scene 017" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_017" role="button" tabindex="0">
+                                <img src="images/017.webp" alt="Scene 017">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 017</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Waiting for a bus</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_018')">
-                                <img src="images/018.webp" alt="Scene 018" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_018" role="button" tabindex="0">
+                                <img src="images/018.webp" alt="Scene 018">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 018</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">A rainy day</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_019')">
-                                <img src="images/019.webp" alt="Scene 019" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_019" role="button" tabindex="0">
+                                <img src="images/019.webp" alt="Scene 019">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 019</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Watching sunset</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_020')">
-                                <img src="images/020.webp" alt="Scene 020" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_020" role="button" tabindex="0">
+                                <img src="images/020.webp" alt="Scene 020">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 020</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Autumn jogging</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_021')">
-                                <img src="images/021.webp" alt="Scene 021" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_021" role="button" tabindex="0">
+                                <img src="images/021.webp" alt="Scene 021">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 021</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Building a snowman</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_022')">
-                                <img src="images/022.webp" alt="Scene 022" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_022" role="button" tabindex="0">
+                                <img src="images/022.webp" alt="Scene 022">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 022</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Night in the city</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_023')">
-                                <img src="images/023.webp" alt="Scene 023" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_023" role="button" tabindex="0">
+                                <img src="images/023.webp" alt="Scene 023">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 023</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Walking a dog</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_024')">
-                                <img src="images/024.webp" alt="Scene 024" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_024" role="button" tabindex="0">
+                                <img src="images/024.webp" alt="Scene 024">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 024</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">At the airport</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_025')">
-                                <img src="images/025.webp" alt="Scene 025" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_025" role="button" tabindex="0">
+                                <img src="images/025.webp" alt="Scene 025">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 025</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">At the museum</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_026')">
-                                <img src="images/026.webp" alt="Scene 026" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_026" role="button" tabindex="0">
+                                <img src="images/026.webp" alt="Scene 026">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 026</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Fruit market</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_027')">
-                                <img src="images/027.webp" alt="Scene 027" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_027" role="button" tabindex="0">
+                                <img src="images/027.webp" alt="Scene 027">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 027</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Mountain summit</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_028')">
-                                <img src="images/028.webp" alt="Scene 028" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_028" role="button" tabindex="0">
+                                <img src="images/028.webp" alt="Scene 028">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 028</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Beach cleanup</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_029')">
-                                <img src="images/029.webp" alt="Scene 029" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_029" role="button" tabindex="0">
+                                <img src="images/029.webp" alt="Scene 029">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 029</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Summer festival</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_030')">
-                                <img src="images/030.webp" alt="Scene 030" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_030" role="button" tabindex="0">
+                                <img src="images/030.webp" alt="Scene 030">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 030</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Online exchange</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_031')">
-                                <img src="images/031.webp" alt="Scene 031" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_031" role="button" tabindex="0">
+                                <img src="images/031.webp" alt="Scene 031">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 031</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Virtual reality</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_032')">
-                                <img src="images/032.webp" alt="Scene 032" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_032" role="button" tabindex="0">
+                                <img src="images/032.webp" alt="Scene 032">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 032</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Future presentation</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_033')">
-                                <img src="images/033.webp" alt="Scene 033" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_033" role="button" tabindex="0">
+                                <img src="images/033.webp" alt="Scene 033">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 033</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Robotics lab</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_034')">
-                                <img src="images/034.webp" alt="Scene 034" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_034" role="button" tabindex="0">
+                                <img src="images/034.webp" alt="Scene 034">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 034</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Green city</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
-                            <div class="image-card" onclick="launchGame('scene_035')">
-                                <img src="images/035.webp" alt="Scene 035" onerror="this.src='https://via.placeholder.com/500'">
+                            <div class="image-card" data-scene="scene_035" role="button" tabindex="0">
+                                <img src="images/035.webp" alt="Scene 035">
                                 <div class="image-card-info">
-                                    <h3 class="image-card-title">Scene 035</h3>
-                                    <p class="image-card-desc">準備中</p>
+                                    <h3 class="image-card-title">Our shared Earth</h3>
+                                    <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                         </div> <!-- image-grid の終了タグ -->
                     </div> <!-- category-section の終了タグ -->
                 </div> <!-- 🌟 macro-picture (macro-panel) の終了タグ 🌟 -->
 
-                <div id="macro-academic" class="macro-panel">
-                    <div class="coming-soon">
-                        <h3>コンテンツ準備中</h3>
-                        <p>英検やIELTSに向けた論理的ライティングのトレーニングがここに追加されます。</p>
-                    </div>
-                </div>
-
-                <div id="macro-story" class="macro-panel">
-                    <div class="coming-soon">
-                        <h3>コンテンツ準備中</h3>
-                        <p>連続したイラストや場面から物語を紡ぐトレーニングがここに追加されます。</p>
-                    </div>
-                </div>
-
-                <div id="macro-dynamic" class="macro-panel">
-                    <div class="coming-soon">
-                        <h3>コンテンツ準備中</h3>
-                        <p>動画や動作のプロセスを描写するトレーニングがここに追加されます。</p>
-                    </div>
-                </div>
             </div>
+                </details>
         </div>
-        
+        <section id="writing-studio" class="ws-studio hidden" aria-label="Writing Studio">
+            <div class="ws-topbar">
+                <button type="button" class="ws-plain" id="ws-home-btn">← ホーム</button>
+                <span class="ws-topbrand">PicScribe <span>Writing Studio</span></span>
+                <select id="ws-lesson-select" aria-label="練習問題"></select>
+            </div>
+            <div class="ws-heading">
+                <div><div class="ws-eyebrow" id="ws-level"></div><h1 id="ws-title"></h1></div>
+                <div class="ws-metric"><strong id="ws-word-count">0</strong> words <span id="ws-range"></span></div>
+            </div>
+            <nav class="ws-steps" aria-label="学習ステップ">
+                <button type="button" data-ws-step="learn"><b>1</b> 型を学ぶ</button>
+                <button type="button" data-ws-step="copy"><b>2</b> Copy Writing</button>
+                <button type="button" data-ws-step="write"><b>3</b> 自分で書く</button>
+                <button type="button" data-ws-step="review"><b>4</b> 振り返る</button>
+            </nav>
+            <div class="ws-layout">
+                <aside class="ws-prompt-col">
+                    <div class="ws-panel">
+                        <span class="ws-eyebrow">QUESTION</span>
+                        <img id="ws-photo" class="ws-photo" alt="" hidden>
+                        <div id="ws-prompt" class="ws-prompt" lang="en"></div>
+                        <ol id="ws-questions" class="ws-questions" lang="en"></ol>
+                        <p id="ws-format"></p>
+                        <a id="ws-source" target="_blank" rel="noopener noreferrer" hidden>公式の出題形式を確認 ↗</a>
+                    </div>
+                    <div class="ws-panel ws-structure"><h2>Writing map</h2><ol id="ws-structure-list"></ol></div>
+                    <div class="ws-panel ws-privacy"><strong>あなたの下書き</strong><p>この画面の入力は外部へ送信しません。保存する場合は、この端末のブラウザに残ります。</p><div class="ws-actions"><button id="ws-save" type="button">端末に保存</button><button id="ws-clear" type="button">消去</button></div><small id="ws-save-status" role="status"></small></div>
+                </aside>
+                <main class="ws-panel ws-workspace">
+                    <div class="ws-workspace-heading"><div><h2 id="ws-stage-title"></h2><p id="ws-stage-desc"></p></div></div>
+                    <div id="ws-stage"></div>
+                    <div class="ws-footer"><button type="button" id="ws-prev">← 戻る</button><button type="button" id="ws-next" class="ws-main-btn">次へ →</button></div>
+                </main>
+            </div>
+        </section>
+
         <!-- 🔽 プレイ画面（初期状態では非表示） 🔽 -->
         <div id="game-container" class="app-body-layout hidden" style="position: relative; overflow: visible;">
             
@@ -401,7 +378,7 @@
                     
                     <!-- 🌟 左側：拡大した Coverage Rate 🌟 -->
                     <div id="live-status" style="width: 160px; flex-shrink: 0; text-align: center; background: transparent; border: none; box-shadow: none;">
-                        <div class="status-header" style="font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #1e293b;">COVERAGE RATE</div>
+                        <div class="status-header" style="font-size: 15px; font-weight: 700; margin-bottom: 8px; color: #1e293b;">描写カバー率（目安）</div>
                         <div class="gauge-container" style="width: 140px; margin: 0 auto; padding: 0; position: relative;">
                             <!-- SVGの大きさと線の太さを調整 -->
                             <svg viewBox="0 0 100 50" class="half-donut" style="width: 100%; height: auto;">
@@ -460,26 +437,13 @@
                     <div id="input-area-wrapper">
                         <div id="dictionary-widget">
                             <div class="search-icon">🔍</div>
-                            <input type="text" id="dict-search-input" placeholder="Search dictionary (En/Ja)..." autocomplete="off">
+                            <input type="text" id="dict-search-input" maxlength="64" placeholder="Search dictionary (En/Ja)..." autocomplete="off">
                             <ul id="dict-suggestions" class="hidden"></ul>
                         </div>
 
-                        <div id="user-input" contenteditable="true" spellcheck="true" lang="en" placeholder="Type your description here... (e.g. A young woman is drinking coffee...)"></div>
+                        <div id="user-input" contenteditable="plaintext-only" spellcheck="true" lang="en" placeholder="Type your description here... (e.g. A young woman is drinking coffee...)"></div>
                         <div id="live-feedback-box" style="display: none; margin-top: 10px; margin-bottom: 15px; padding: 12px 16px; background-color: #fff1f2; border-left: 4px solid #f43f5e; border-radius: 4px; font-size: 13.5px; color: #881337; line-height: 1.5; box-shadow: rgba(0, 0, 0, 0.05) 0px 2px 4px;"></div>
-                        <div id="ocr-loading" class="hidden">
-                            <div class="spinner"></div>
-                            <p>手書き文字を解析中... <span id="ocr-progress">0</span>%</p>
-                        </div>
-
                         <div class="action-buttons-wrapper">
-                            <label for="ocr-file-input" class="icon-only-btn" title="手書きを読み込む（カメラ起動）" style="cursor: pointer;">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
-                                    <circle cx="12" cy="13" r="4"></circle>
-                                </svg>
-                            </label>
-                            <input type="file" id="ocr-file-input" accept="image/*" capture="environment" style="display: none;">
-                            
                             <button id="submit-btn">Finish & Check</button>
                         </div>
                         
@@ -503,7 +467,7 @@
                 <div class="dict-header"><h2 id="dict-word-title">Word</h2><span id="dict-word-meaning">意味</span></div>
                 <div class="dict-body">
                     <div class="dict-section"><h4>💡 Explanation (解説)</h4><p id="dict-explanation"></p></div>
-                    <div class="dict-section"><h4>📊 Corpus Data (使用頻度)</h4><p id="dict-corpus"></p></div>
+                    <div class="dict-section"><h4>📊 Dictionary source (辞書情報)</h4><p id="dict-corpus"></p></div>
                 </div>
             </div>
         </div>
@@ -550,7 +514,7 @@
                                     <path d="M 10 50 A 40 40 0 0 1 90 50" class="acc-gauge-fill" id="modal-gauge-fill"/>
                                 </svg>
                                 <div class="accuracy-content">
-                                    <div class="accuracy-label">Accuracy</div>
+                                    <div class="accuracy-label">Word match (目安)</div>
                                     <div class="accuracy-number"><span id="accuracy-number-value">0</span><span class="acc-percent">%</span></div>
                                 </div>
                             </div>
@@ -647,12 +611,16 @@
     <script src="js/main.js"></script>
     
     <!-- 3. 機能ごとにモジュール化されたファイル -->
-    <script src="js/ocr_scanner.js"></script>
     <script src="js/speech_practice.js"></script>
     <script src="js/ui_focus.js"></script>
     <script src="js/game_core.js"></script>
     
     <!-- 4. 最後に全体を初期化するメインファイル -->
     <script src="js/mode_picture.js"></script>
+    <script src="js/vendor/copeak-prosody-lexicon.js" defer></script>
+    <script src="js/vendor/copeak-prosody-beat.js" defer></script>
+    <script src="js/photo-lessons.js" defer></script>
+    <script src="js/writing-lessons.js" defer></script>
+    <script src="js/writing-studio.js" defer></script>
 </body>
 </html>

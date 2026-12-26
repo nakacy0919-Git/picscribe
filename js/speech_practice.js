@@ -19,15 +19,16 @@ document.addEventListener("DOMContentLoaded", () => {
     const finishReadingBtn = document.getElementById('finish-reading-btn');
     const retryReadingBtn = document.getElementById('retry-reading-btn');
     const speechResultArea = document.getElementById('speech-result-area');
-    
+
     // 他ファイルからの参照用
     const userInput = document.getElementById('user-input');
     const submitBtn = document.getElementById('submit-btn');
     const targetImage = document.getElementById('target-image');
 
     let currentCefrLevel = 'A1';
-    let currentTargetSentences = []; 
-    let finalTranscript = ''; 
+    let currentTargetSentences = [];
+    let finalTranscript = '';
+    let recording=false, failed=false;
 
     // Web Speech API の初期化
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -35,19 +36,19 @@ document.addEventListener("DOMContentLoaded", () => {
     if (SpeechRecognition) {
         recognition = new SpeechRecognition();
         recognition.lang = 'en-US';
-        recognition.interimResults = true; 
-        recognition.continuous = true;     
+        recognition.interimResults = true;
+        recognition.continuous = true;
     }
 
     // Finish & Check ボタンを押した時のモーダル起動
     if (submitBtn) {
         submitBtn.addEventListener('click', () => {
-            userInput.contentEditable = "false"; 
+            userInput.contentEditable = "false";
             submitBtn.disabled = true;
-            
+
             document.getElementById('modal-user-answer').innerText = userInput.innerText || "(No answer)";
             document.getElementById('modal-review-image').src = targetImage.src;
-            
+
             resetToSelectionState();
             renderCefrContent('A1');
             finishModal.classList.remove('hidden');
@@ -57,15 +58,15 @@ document.addEventListener("DOMContentLoaded", () => {
     if (closeFinishModalBtn) {
         closeFinishModalBtn.addEventListener('click', () => {
             finishModal.classList.add('hidden');
-            if(recognition) recognition.stop();
-            userInput.contentEditable = "true"; 
+            stopRecording();
+            userInput.contentEditable = "plaintext-only";
             submitBtn.disabled = false;
         });
     }
 
     if (backToSelectionBtn) {
         backToSelectionBtn.addEventListener('click', () => {
-            if(recognition) recognition.stop();
+            stopRecording();
             resetToSelectionState();
         });
     }
@@ -84,39 +85,30 @@ document.addEventListener("DOMContentLoaded", () => {
             cefrTabs.forEach(t => t.classList.remove('active'));
             e.target.classList.add('active');
             currentCefrLevel = e.target.getAttribute('data-level');
-            blankReadingSwitch.checked = false; 
+            blankReadingSwitch.checked = false;
             renderCefrContent(currentCefrLevel);
         });
     });
 
     // ★修正：cafeData固定ではなく、現在選択されているシーンのデータを使用する
-    function renderCefrContent(level) {
-        cefrContentArea.innerHTML = '';
-        const isBlank = blankReadingSwitch.checked;
-        
-        const currentData = window.currentSceneData;
-        
-        if (currentData && currentData.cefr_model_answers && currentData.cefr_model_answers[level]) {
-            currentData.cefr_model_answers[level].forEach((answer, index) => {
-                let displayText = answer.en;
-                if (isBlank) {
-                    displayText = displayText.replace(/\b[a-zA-Z]{5,}\b/g, (match) => {
-                        return Math.random() > 0.4 ? '<span class="blanked-word"></span>' : match;
-                    });
-                }
-                
-                const label = document.createElement('label');
-                label.className = 'cefr-sentence-item';
-                label.innerHTML = `
-                    <input type="checkbox" class="sentence-checkbox" value="${answer.en}">
-                    <div>
-                        <strong>[${level}]</strong> <span style="font-size:1.1em; color:#111;">${displayText}</span><br>
-                        <span style="font-size: 0.85em; color: #666;">${answer.ja}</span>
-                    </div>
-                `;
-                cefrContentArea.appendChild(label);
-            });
+    function appendPracticeText(container,text,isBlank) {
+        for(const token of String(text).split(/([a-zA-Z]{5,})/g)){
+            if(isBlank&&/^[a-zA-Z]{5,}$/.test(token)&&Math.random()>.4){
+                const blank=document.createElement('span');blank.className='blanked-word';container.append(blank);
+            }else container.append(document.createTextNode(token));
         }
+    }
+    function renderCefrContent(level){
+        cefrContentArea.replaceChildren();
+        const answers=window.currentSceneData?.cefr_model_answers?.[level]||[];
+        answers.forEach(answer=>{
+            const label=document.createElement('label');label.className='cefr-sentence-item';
+            const cb=document.createElement('input');cb.type='checkbox';cb.className='sentence-checkbox';cb.value=String(answer.en);
+            const content=document.createElement('div'),head=document.createElement('strong'),english=document.createElement('span'),ja=document.createElement('span');
+            head.textContent='['+level+'] ';english.style.fontSize='1.1em';ja.style.fontSize='.85em';ja.textContent=answer.ja;
+            appendPracticeText(english,answer.en,blankReadingSwitch.checked);
+            content.append(head,english,document.createElement('br'),ja);label.append(cb,content);cefrContentArea.append(label);
+        });
     }
 
     if (blankReadingSwitch) {
@@ -125,41 +117,24 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    if (speechPracticeBtn) {
-        speechPracticeBtn.addEventListener('click', () => {
-            if (!recognition) {
-                alert("お使いのブラウザは音声認識に対応していません。Chromeをご利用ください。");
-                return;
-            }
-
-            const checkboxes = document.querySelectorAll('.sentence-checkbox:checked');
-            if (checkboxes.length === 0) {
-                alert("音読練習したい英文にチェックを入れてください。");
-                return;
-            }
-
-            currentTargetSentences = Array.from(checkboxes).map(cb => cb.value);
-            const isBlank = blankReadingSwitch.checked;
-            
-            let practiceHtml = '';
-            currentTargetSentences.forEach(sentence => {
-                let text = sentence;
-                if (isBlank) {
-                    text = text.replace(/\b[a-zA-Z]{5,}\b/g, match => Math.random() > 0.4 ? '<span class="blanked-word"></span>' : match);
-                }
-                practiceHtml += `<p>${text}</p>`;
-            });
-
-            practiceTargetText.innerHTML = practiceHtml;
-            stateSelection.classList.add('hidden');
-            statePractice.classList.remove('hidden');
-            document.getElementById('modal-your-answer-box').style.display = "none";
-            document.getElementById('modal-main-title').innerText = "Reading Practice";
-            document.getElementById('modal-sub-title').innerText = "マイクに向かって、表示されている英文を音読してください。";
-            
-            startRecording();
-        });
+    function beginPractice(sentences,blank=false){
+        if(!recognition){alert('このブラウザは音声認識に対応していません。');return;}
+        if(!sentences.length){alert('音読する英文を選択してください。');return;}
+        if(!confirm('ブラウザの音声認識サービスに音声が送信される場合があります。マイクを使って音読練習を開始しますか？'))return;
+        currentTargetSentences=sentences.map(s=>String(s).slice(0,12000));
+        practiceTargetText.replaceChildren();
+        currentTargetSentences.forEach(s=>{const p=document.createElement('p');appendPracticeText(p,s,blank);practiceTargetText.append(p);});
+        stateSelection.classList.add('hidden');statePractice.classList.remove('hidden');
+        document.getElementById('modal-your-answer-box').style.display='none';
+        document.getElementById('modal-main-title').textContent='Reading Practice';
+        document.getElementById('modal-sub-title').textContent='表示された英文を音読しましょう。認識語の一致度は目安で、発音や理解の採点ではありません。';
+        startRecording();
     }
+    speechPracticeBtn?.addEventListener('click',()=>beginPractice([...cefrContentArea.querySelectorAll('.sentence-checkbox:checked')].map(cb=>cb.value),blankReadingSwitch.checked));
+    document.getElementById('practice-my-answer-btn')?.addEventListener('click',()=>{
+        const answer=document.getElementById('modal-user-answer').textContent.trim();
+        if(answer)beginPractice([answer]);
+    });
 
     if (retryReadingBtn) {
         retryReadingBtn.addEventListener('click', () => {
@@ -168,42 +143,41 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function startRecording() {
-        finalTranscript = '';
+        if(recording)return;
+        finalTranscript = '';failed=false;recording=true;
         liveTranscription.innerHTML = '<span style="color:#999;">Waiting for your voice... (話し始めてください)</span>';
         speechResultArea.classList.add('hidden');
         finishReadingBtn.classList.remove('hidden');
         retryReadingBtn.classList.add('hidden');
-        
-        try { recognition.start(); } catch(e) {}
+
+        try { recognition.start(); } catch(e) { recording=false;failed=true;liveTranscription.textContent="マイクを開始できませんでした。";finishReadingBtn.classList.add("hidden");retryReadingBtn.classList.remove("hidden"); }
     }
 
-    // 🌟 判定処理と演出（ローカルストレージ・紙吹雪・SLAアドバイス）
+    function stopRecording(){
+        recording=false;try{recognition?.abort();}catch(_){}
+    }
+    window.addEventListener('pagehide',stopRecording);
+    document.getElementById('back-to-home-btn')?.addEventListener('click',stopRecording);
+
+    // Token edit distance: substitution/insertion/deletion; repeat words cannot inflate accuracy.
+    function wordMatch(target,spoken){
+        const tokenize=s=>(s.toLowerCase().match(/[a-z0-9]+(?:['’][a-z]+)*/g)||[]).slice(0,600);
+        const a=tokenize(target),b=tokenize(spoken);if(!a.length)return 0;
+        let prev=Array.from({length:b.length+1},(_,i)=>i);
+        for(let i=1;i<=a.length;i++){const next=[i];for(let j=1;j<=b.length;j++)next[j]=Math.min(prev[j]+1,next[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));prev=next;}
+        return Math.max(0,Math.min(100,Math.round(100*(1-prev[b.length]/a.length))));
+    }
+    // 認識テキストとの一致度。音響的な正確さではない。
     function processSpeechResult() {
-        if(recognition) recognition.stop();
-        
+        recording=false;
         finishReadingBtn.classList.add('hidden');
         retryReadingBtn.classList.remove('hidden');
-        
-        const fullText = liveTranscription.innerText.replace('Waiting for your voice... (話し始めてください)', '');
-        if (!fullText.trim()) return; 
-
-        const targetWords = currentTargetSentences.join(' ').toLowerCase().replace(/[.,!?]/g, '').split(/\s+/).filter(w => w.length > 0);
-        const spokenWords = fullText.toLowerCase().replace(/[.,!?]/g, '').split(/\s+/).filter(w => w.length > 0);
-        
-        let matchCount = 0;
-        spokenWords.forEach(word => {
-            if (targetWords.includes(word)) matchCount++;
-        });
-        
-        let accuracy = 0;
-        if (targetWords.length > 0) {
-            accuracy = (matchCount / targetWords.length) * 100;
-        }
-        if (accuracy > 95 && accuracy < 100) accuracy = 100; 
-        
+        const fullText=finalTranscript.trim();
+        if(!fullText || failed){liveTranscription.textContent='認識結果がありません。もう一度試してください。';return;}
+        const accuracy=wordMatch(currentTargetSentences.join(' '), fullText);
         let displayAcc = accuracy % 1 === 0 ? accuracy : accuracy.toFixed(1);
         document.getElementById('accuracy-number-value').innerText = displayAcc;
-        
+
         const playCount = saveReadingRecord(accuracy);
         updateReadingRecordUI(playCount, accuracy);
         updateSLAAdvice(accuracy);
@@ -216,44 +190,27 @@ document.addEventListener("DOMContentLoaded", () => {
             else if (accuracy >= 50) gaugeFill.style.stroke = "#fbbf24";
             else gaugeFill.style.stroke = "#ef4444";
         }
-        
+
         speechResultArea.classList.remove('hidden');
         triggerCelebration(accuracy);
     }
 
     function saveReadingRecord(accuracy) {
-        let stats = JSON.parse(localStorage.getItem('picscribe_reading_stats')) || { count: 0, history: [] };
-        stats.count += 1;
-        stats.history.push({ score: accuracy, date: new Date().toISOString() });
-        localStorage.setItem('picscribe_reading_stats', JSON.stringify(stats));
+        let stats={count:0,history:[]};
+        try{const old=JSON.parse(localStorage.getItem('picscribe_reading_stats')||'null');if(old&&Number.isSafeInteger(old.count)&&old.count>=0&&Array.isArray(old.history))stats=old;}catch(_){}
+        stats.count=Math.min(stats.count+1,Number.MAX_SAFE_INTEGER);
+        stats.history=stats.history.slice(-99);stats.history.push({score:accuracy,date:new Date().toISOString()});
+        try{localStorage.setItem('picscribe_reading_stats',JSON.stringify(stats));}catch(_){}
         return stats.count;
     }
 
     function updateReadingRecordUI(count, accuracy) {
-        document.getElementById('reading-count-badge').innerText = `🔥 音読トレーニング ${count}回目`;
-        let comment = "";
-        if (count === 1) comment = "初めての音読ですね！まずは声に出すことに慣れましょう。";
-        else if (count >= 5 && accuracy >= 90) comment = "素晴らしい反復練習です！口周りの筋肉が英語に適応（運動記憶）しています。";
-        else if (count >= 5 && accuracy < 90) comment = "諦めずに何度も挑戦していて素晴らしいです！少しずつ定着しています。";
-        else comment = "継続は力なり。反復することで脳の回路が自動化されていきます。";
-        document.getElementById('reading-dynamic-comment').innerText = comment;
+        document.getElementById('reading-count-badge').textContent='音読トレーニング '+count+'回目';
+        document.getElementById('reading-dynamic-comment').textContent='聞き取られた語とモデル英文を比較しています。';
     }
-
-    function updateSLAAdvice(accuracy) {
-        const adviceText = document.getElementById('sla-advice-text');
-        if (!adviceText) return;
-        
-        if (accuracy === 100) {
-            adviceText.innerHTML = "<strong>【概念への直接アクセス完成】</strong><br>Perfect! 英語を日本語に訳さず、英語のままイメージ（状況モデル）として捉え、直接音声化できています。最高の言語処理状態です！";
-        } else if (accuracy >= 90) {
-            adviceText.innerHTML = "<strong>【プロソディと状況モデル】</strong><br>ほぼ完璧です！脳内で「文法」ではなく「情景そのもの」をイメージできています。次は文全体のイントネーション（プロソディ）や感情を意識してみましょう。";
-        } else if (accuracy >= 80) {
-            adviceText.innerHTML = "<strong>【発話の自動化の兆し】</strong><br>素晴らしい！文字から音への変換（デコーディング）がスムーズに自動化されてきています。この調子で反復し、脳の負担をさらに減らしましょう。";
-        } else if (accuracy >= 50) {
-            adviceText.innerHTML = "<strong>【ワーキングメモリの負担軽減】</strong><br>単語の区切り（チャンク）を意識しましょう。意味のまとまりで発音することで、脳のワーキングメモリの負担が減り、流暢さが向上します。";
-        } else {
-            adviceText.innerHTML = "<strong>【音韻ループの活性化】</strong><br>まずはボトムアップ処理を意識し、一つ一つの単語の音を正確に捉えましょう。文字と音の結びつきを意識して、もう一度ゆっくり読んでみてください。";
-        }
+    function updateSLAAdvice(accuracy){
+        const advice=document.getElementById('sla-advice-text');
+        if(advice)advice.textContent=accuracy>=90?'多くの語が順序も含めて一致しました。次は意味のまとまりを意識して音読しましょう。':'一致しなかった語を確認し、短いまとまりごとに音読してみましょう。認識の誤りが出ることもあります。';
     }
 
     function triggerCelebration(accuracy) {
@@ -278,88 +235,25 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (recognition) {
-        recognition.onresult = (event) => {
-            let interimTranscript = '';
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-                if (event.results[i].isFinal) finalTranscript += event.results[i][0].transcript + ' ';
-                else interimTranscript += event.results[i][0].transcript;
+        recognition.onresult = event => {
+            if(!recording)return;
+            let interm='';
+            for(let i=event.resultIndex;i<event.results.length;i++){
+                const text=String(event.results[i][0].transcript||'');
+                if(event.results[i].isFinal)finalTranscript=(finalTranscript+' '+text).slice(0,12000);
+                else interm+=text;
             }
-            liveTranscription.innerHTML = finalTranscript + '<span style="color: #999;">' + interimTranscript + '</span>';
+            const span=document.createElement('span');span.style.color='#777';span.textContent=interm;
+            liveTranscription.replaceChildren(document.createTextNode(finalTranscript+' '),span);
         };
-
-        recognition.onend = () => {
-            if (speechResultArea.classList.contains('hidden')) processSpeechResult();
-        };
-
-        recognition.onerror = (event) => {
-            liveTranscription.innerHTML = `<span style="color:red;">Error: ${event.error}</span>`;
-            finishReadingBtn.classList.add('hidden');
-            retryReadingBtn.classList.remove('hidden');
+        recognition.onend = () => {if(recording)processSpeechResult();};
+        recognition.onerror=event=>{
+            if(!recording)return;failed=true;recording=false;
+            liveTranscription.textContent='音声認識エラー: '+String(event.error);
+            finishReadingBtn.classList.add('hidden');retryReadingBtn.classList.remove('hidden');
         };
     }
-
     if (finishReadingBtn) {
-        finishReadingBtn.addEventListener('click', () => processSpeechResult());
+        finishReadingBtn.addEventListener('click', () => {if(recording)try{recognition.stop();}catch(_){processSpeechResult();}});
     }
 });
-/* =========================================
-   自分の英文（Your Answer）を音読する処理
-========================================= */
-const practiceMyAnswerBtn = document.getElementById('practice-my-answer-btn');
-
-if (practiceMyAnswerBtn) {
-    practiceMyAnswerBtn.addEventListener('click', () => {
-        let myAnswer = document.getElementById('modal-user-answer').innerText;
-        if (!myAnswer || myAnswer.trim() === '') return;
-
-        // 改行や余分なスペースを削除して綺麗な英文にする
-        myAnswer = myAnswer.replace(/\n/g, ' ').replace(/\s{2,}/g, ' ').trim();
-
-        // 1. もしすでに音読画面（Practice状態）にいる場合は、一度「選択画面」に戻る処理を挟む
-        const backBtn = document.getElementById('back-to-selection-btn');
-        const practiceState = document.getElementById('modal-state-practice');
-        if (backBtn && practiceState && !practiceState.classList.contains('hidden')) {
-            backBtn.click();
-        }
-
-        // ★修正1：既存の「チェックボックス」のチェックをすべて外す
-        document.querySelectorAll('.sentence-checkbox').forEach(cb => cb.checked = false);
-
-        // 3. 採点システムを完全に騙すための「透明な本物そっくりのチェックボックス」を生成
-        const cefrContainer = document.getElementById('cefr-content-area');
-        if (cefrContainer) {
-            let fakeCheckbox = document.getElementById('custom-answer-checkbox-btn');
-            if (!fakeCheckbox) {
-                fakeCheckbox = document.createElement('input');
-                // ★修正2：型を 'checkbox' にし、システムが探しているクラス名 'sentence-checkbox' を付与！
-                fakeCheckbox.type = 'checkbox';
-                fakeCheckbox.className = 'sentence-checkbox'; 
-                fakeCheckbox.id = 'custom-answer-checkbox-btn';
-                fakeCheckbox.style.display = 'none'; // 画面には見せない
-                cefrContainer.appendChild(fakeCheckbox);
-            }
-            
-            // システムが読み取る値に自分の英文をセット
-            fakeCheckbox.value = myAnswer;
-            fakeCheckbox.dataset.text = myAnswer;
-            fakeCheckbox.checked = true;
-
-            // 4. 元からある「🎤 選択した英文を音読する」ボタンをプログラムから強制クリック！
-            const startBtn = document.getElementById('speech-practice-btn');
-            if (startBtn) {
-                startBtn.click();
-                
-                // 念のため、練習画面の表示テキストを自分の英文に上書き
-                setTimeout(() => {
-                    const targetTextContainer = document.getElementById('practice-target-text');
-                    if (targetTextContainer) {
-                        targetTextContainer.innerText = myAnswer;
-                        targetTextContainer.dataset.text = myAnswer;
-                    }
-                }, 50);
-            } else {
-                console.error("スタートボタンが見つかりません");
-            }
-        }
-    });
-}

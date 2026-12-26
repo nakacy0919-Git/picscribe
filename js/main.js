@@ -14,26 +14,27 @@ setTimeout(() => {
         splash.classList.add('splash-hidden');
         setTimeout(() => {
             splash.remove(); // 完全にDOMから削除して操作の邪魔をしない
-        }, 800); 
+        }, 300);
     }
-}, 3000); 
+}, 450);
 
 // アプリ起動時の初期画面表示
 showSelectionScreen();
 
 
 function showSelectionScreen() {
-    appHeader.classList.remove('hidden');       
-    selectionScreen.classList.remove('hidden'); 
-    gameContainer.classList.add('hidden');      
+    document.getElementById("writing-studio")?.classList.add("hidden");
+    appHeader.classList.remove('hidden');
+    selectionScreen.classList.remove('hidden');
+    gameContainer.classList.add('hidden');
 }
 
 function launchGame(sceneId) {
-    appHeader.classList.add('hidden');          
-    selectionScreen.classList.add('hidden');    
-    gameContainer.classList.remove('hidden');   
+    appHeader.classList.add('hidden');
+    selectionScreen.classList.add('hidden');
+    gameContainer.classList.remove('hidden');
     if (typeof initGame === 'function') {
-        initGame(sceneId); 
+        initGame(sceneId);
     }
 }
 
@@ -45,6 +46,11 @@ function switchMacroCategory(targetId, element) {
 }
 
 backToHomeBtn.addEventListener('click', showSelectionScreen);
+document.querySelectorAll('[data-scene]').forEach(card => {
+    const go=()=>launchGame(card.dataset.scene);
+    card.addEventListener('click',go);
+    card.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+});
 
 
 // ==========================================
@@ -54,29 +60,35 @@ const dictInput = document.getElementById('dict-search-input');
 const dictSuggestions = document.getElementById('dict-suggestions');
 const dictModal = document.getElementById('dict-modal');
 const closeDictBtn = document.getElementById('close-dict-btn');
-let searchTimeout;
+let searchTimeout, pendingSearch;
 
 if (dictInput) {
     dictInput.addEventListener('input', (e) => {
         clearTimeout(searchTimeout);
+        pendingSearch?.abort();
         const query = e.target.value.trim();
         dictSuggestions.innerHTML = '';
-        if (query.length === 0) { dictSuggestions.classList.add('hidden'); return; }
+        if (query.length === 0 || query.length > 64) { dictSuggestions.classList.add('hidden'); return; }
 
         searchTimeout = setTimeout(async () => {
             try {
-                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`);
+                const controller = new AbortController();
+                pendingSearch = controller;
+                const response = await fetch(`/api/search?q=${encodeURIComponent(query)}`, {signal:controller.signal});
                 if (!response.ok) throw new Error('API request failed');
                 const results = await response.json();
+                if(controller.signal.aborted || dictInput.value.trim() !== query || !Array.isArray(results)) return;
 
                 if (results.length > 0) {
-                    results.forEach(data => {
+                    results.slice(0,10).filter(data=>data && typeof data.word==="string" && typeof data.meaning==="string").forEach(data => {
                         const li = document.createElement('li');
-                        li.innerHTML = `<span class="sugg-en">${data.word}</span> <span class="sugg-ja">${data.meaning}</span>`;
+                        const en=document.createElement('span'), ja=document.createElement('span');
+                        en.className='sugg-en'; ja.className='sugg-ja'; en.textContent=data.word; ja.textContent=data.meaning;
+                        li.append(en,document.createTextNode(' '),ja);
                         li.addEventListener('click', () => {
                             openDictModal(data);
                             dictSuggestions.classList.add('hidden');
-                            dictInput.value = ''; 
+                            dictInput.value = '';
                         });
                         dictSuggestions.appendChild(li);
                     });
@@ -84,8 +96,8 @@ if (dictInput) {
                 } else {
                     dictSuggestions.classList.add('hidden');
                 }
-            } catch (error) { console.error("辞書APIとの通信エラー:", error); }
-        }, 300); 
+            } catch (error) { if(error.name!=="AbortError") console.error("辞書APIとの通信エラー"); }
+        }, 300);
     });
 
     document.addEventListener('click', (e) => {
@@ -96,16 +108,10 @@ if (dictInput) {
 function openDictModal(data) {
     document.getElementById('dict-word-title').textContent = data.word;
     document.getElementById('dict-word-meaning').textContent = data.meaning;
-    document.getElementById('dict-explanation').innerHTML = data.explanation.replace(/\n/g, '<br>');
-    document.getElementById('dict-synonyms').parentElement.style.display = 'none';
-
-    const wordLen = data.word.replace(/[^a-zA-Z]/g, '').length;
-    let stars = "★★★☆☆", freqLevel = "標準的な語彙", desc = "日常から幅広く使われます";
-    if (wordLen <= 5) { stars = "★★★★★"; freqLevel = "最頻出・基本語彙"; desc = "日常会話で非常によく使われる重要な単語です"; } 
-    else if (wordLen <= 8) { stars = "★★★★☆"; freqLevel = "高頻度語彙"; desc = "ネイティブの会話や文章で頻繁に登場します"; } 
-    else if (wordLen >= 11) { stars = "★★☆☆☆"; freqLevel = "専門的・フォーマル"; desc = "学術的な文章やフォーマルな場面で使われます"; }
-    
-    document.getElementById('dict-corpus').textContent = `${stars} (${freqLevel}) : ${desc}`;
+    const explanation=document.getElementById('dict-explanation');
+    explanation.textContent=typeof data.explanation==='string'?data.explanation:'';
+    explanation.style.whiteSpace='pre-wrap';
+    document.getElementById('dict-corpus').textContent='JMdict 由来の辞書データ（頻度は測定していません）';
     dictModal.classList.remove('hidden');
 }
 
