@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="css/writing-studio.css">
     <link rel="stylesheet" href="css/journey.css">
     <link rel="stylesheet" href="css/brand.css">
+    <link rel="stylesheet" href="css/live-writing.css">
 </head>
 <body>
     <!-- 🔽 オープニングアニメーション（スプラッシュ画面） 🔽 -->
@@ -407,6 +408,10 @@
                 <button type="button" data-ws-step="write"><b>3</b> 自分で書く</button>
                 <button type="button" data-ws-step="review"><b>4</b> 振り返る</button>
             </nav>
+            <section id="ws-notebook-top" class="ws-notebook-top" hidden aria-label="執筆のテーマ">
+                <div class="ws-notebook-topic" id="ws-notebook-topic"></div>
+                <div id="ws-notebook-actions" class="ws-notebook-actions"></div>
+            </section>
             <div class="ws-layout">
                 <aside class="ws-prompt-col">
                     <div class="ws-panel ws-question-panel">
@@ -419,12 +424,12 @@
                         <a id="ws-source" target="_blank" rel="noopener noreferrer" hidden>公式の出題形式を確認 ↗</a>
                     </div>
                     <div class="ws-panel ws-structure"><h2>Writing map</h2><ol id="ws-structure-list"></ol></div>
-                    <div class="ws-panel ws-privacy"><strong>下書き</strong><div class="ws-actions"><button id="ws-save" type="button">端末に保存</button><button id="ws-clear" type="button">消去</button></div><details><summary>プライバシーについて</summary><p>入力は外部に送信されません。下書きは保存操作をすると、この端末のブラウザに残ります。</p></details><small id="ws-save-status" role="status"></small></div>
+                    <div class="ws-panel ws-privacy" id="ws-draft-panel"><strong>下書き</strong><div class="ws-actions"><button id="ws-save" type="button">端末に保存</button><button id="ws-clear" type="button">消去</button></div><details><summary>プライバシーについて</summary><p>入力は外部に送信されません。下書きは保存操作をすると、この端末のブラウザに残ります。</p></details><small id="ws-save-status" role="status"></small></div>
                 </aside>
                 <main class="ws-panel ws-workspace">
                     <div class="ws-workspace-heading"><div><h2 id="ws-stage-title"></h2><p id="ws-stage-desc"></p></div></div>
                     <div id="ws-stage"></div>
-                    <div class="ws-footer"><button type="button" id="ws-prev">← 戻る</button><button type="button" id="ws-next" class="ws-main-btn">次へ →</button></div>
+                    <div class="ws-footer"><span id="ws-notebook-word-count" class="ws-notebook-word-count" hidden>0 words</span><button type="button" id="ws-prev">← 戻る</button><button type="button" id="ws-next" class="ws-main-btn">次へ →</button></div>
                 </main>
             </div>
         </section>
@@ -707,6 +712,7 @@
     <script src="js/writing-lessons.js" defer></script>
     <script src="js/navigator/topics.js" defer></script>
     <script src="js/navigator/language.js" defer></script>
+    <script src="js/navigator/live.js" defer></script>
     <script src="js/navigator/coach.js" defer></script>
     <script src="js/journey.js" defer></script>
     <script src="js/writing-studio.js" defer></script>
