@@ -48,6 +48,7 @@ function initGame(sceneId = 'cafe') {
 
     // 辞書からデータを取得（見つからなければ安全装置としてcafeをセット）
     window.currentSceneData = sceneDataMap[sceneId] || sceneDataMap['cafe'];
+    window.currentSceneId = sceneDataMap[sceneId] ? sceneId : 'cafe';
 
     if (!window.currentSceneData) {
         console.error("エラー: 指定されたシーンのデータが見つかりません。(" + sceneId + ")");

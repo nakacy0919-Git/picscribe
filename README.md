@@ -13,12 +13,12 @@
 全問題で「型を学ぶ → Copy Writing → 自分で書く（骨組みガイド／ヒントなし） → 振り返る」を利用可能。
 語数・入力一致度・自己チェックは練習補助であり、自動文法添削や英検の合否判定ではない。
 
-## CoPeak integration
+## Copeak integration
 
-CoPeak のユーザー所有リポジトリの commit `6209d63eb8aee4632d58cd33be9a47dec997209f` から、Beat Guide と CMU stress lexicon をバージョン固定で再利用。
+Copeak のユーザー所有リポジトリの commit `6209d63eb8aee4632d58cd33be9a47dec997209f` から、Beat Guide と CMU stress lexicon をバージョン固定で再利用。
 `js/vendor/` と `js/vendor/licenses/CMUDICT.txt` を参照。リズム線はテキストに基づく参考表示で、実際の音響測定・発音採点ではない。
 新規 Writing Studio の読み上げは端末内英語音声のみを選択する。音声が存在しない端末での読み上げは利用できない。
-振り返り画面から英文をコピーし、[CoPeak](https://copeak.pic-speak-story.com/) の学習テキストへ手動で貼り付け可能。英文・アカウント・進捗は自動同期しない。
+振り返り画面から英文をコピーし、[Copeak](https://copeak.pic-speak-story.com/) の学習テキストへ手動で貼り付け可能。英文・アカウント・進捗は自動同期しない。
 
 ## Privacy / Security
 
@@ -51,9 +51,15 @@ CHROMIUM_PATH=/path/to/chromium node tests/run-tests.cjs
 
 ### Writing Navigator
 The free-writing track uses a local, original English expression bank in `js/navigator/`.
-- `topics.js`: 23 topics, 195 idea entries, 1,170 actual levelled sentence examples (222 for digital/print books). A1–C1 suggestions are approximate learning levels, not certified CEFR assessments.
+- `topics.js`: 26 topics, 222 idea entries, 1,332 actual levelled sentence examples (222 for digital/print books). A1–C1 suggestions are approximate learning levels, not certified CEFR assessments.
 - `language.js`: 100 functional sentence frames, 57 rephrasing groups (354 alternatives), 114 vocabulary entries (534 synonym/antonym links), and 102 usage suggestions.
 - `coach.js`: optional local lookup by selected text, topic, level, keyword, or draft phrase match. A partially selected draft is only replaced when it exactly matches the source expression; otherwise the candidate is inserted at the caret. Suggestions are examples, not automatic grammar grading or context-aware AI. Custom topics may use a related predefined theme and general expression bank.
-- Student text is not sent to an external language model or server by the Navigator. Existing local-save and CoPeak rhythm review remain available.
+- Student text is not sent to an external language model or server by the Navigator. Existing local-save and Copeak rhythm review remain available.
 
 Run `CHROMIUM_PATH=/path/to/chromium node tests/run-tests.cjs` with Playwright and a Chromium binary. The tests verify lesson and Navigator data, local search, safe text handling, writing, persistence, audio rhythm visualization, and mobile overflow.
+
+### Writing Journey UI
+The photo-led home uses the original local image assets and four active tracks. Daily Quest rotates through existing writing lessons according to the device's local date. Storytelling introduces adventure prompts and supports experience/future-goal writing. Explicit completion records only lesson ID, date and word count in localStorage, one entry per lesson/day (up to the latest 500 records), not the student's text. Badges and counts are motivational, never language proficiency scores; records can be removed from My Writing Journey.
+
+### Editorial illustration system
+The approved PicScribe concept is implemented with five locally hosted, original generated WebP illustrations in `images/brand/`: the main writing-studio hero, Picture Adventure, Academic & Exam, Storytelling, and Free Writing Studio. Four card illustrations are independent crops from a coordinated generated sheet. Total encoded artwork is approximately 512 KiB. The original logo, 35 scene images, lesson prompts and overlays are retained; branding artwork never replaces a photo-description task. The home page offers five real Writing Navigator shortcuts; each opens its relevant tool in the Custom Topic editor. The home audio shortcut opens writing first; rhythm review and manual Copeak handoff follow after the learner writes. The mobile navigation links to home, photos and locally recorded work. The milestone progress reflects actual local completion data.

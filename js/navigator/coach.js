@@ -27,7 +27,7 @@ function mount({host,editors,topicId,context,level='A2',onLevel=()=>{}}){
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
  let buttons={};
- tools.forEach(([id,name,desc])=>{const b=button('',()=>{tool=tool===id?'':id;query='';category='all';scope='all';limit=8;scan=false;update();},'wn-tool');b.append(text('strong',name),text('small',desc));buttons[id]=b;tabs.append(b);});
+ tools.forEach(([id,name,desc])=>{const b=button('',()=>{tool=tool===id?'':id;query='';category='all';scope='all';limit=8;scan=false;update();},'wn-tool');b.dataset.wnTool=id;b.append(text('strong',name),text('small',desc));buttons[id]=b;tabs.append(b);});
  area.append(tabs,body,status);host.append(area);
  host.addEventListener('wn-topic',e=>{currentTopic=detectTopic(e.detail);scope='all';limit=8;if(tool==='ideas')update();});
  function selection(){return active.value.slice(start,end);}

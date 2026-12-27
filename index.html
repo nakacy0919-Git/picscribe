@@ -5,9 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PicScribe - English Writing Platform</title>
     <!-- 手書き文字認識・アニメーション用ライブラリ -->
-    <script src="js/vendor/canvas-confetti-1.6.0.min.js" defer></script></script>
+    <script src="js/vendor/canvas-confetti-1.6.0.min.js" defer></script>
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/writing-studio.css">
+    <link rel="stylesheet" href="css/journey.css">
+    <link rel="stylesheet" href="css/brand.css">
 </head>
 <body>
     <!-- 🔽 オープニングアニメーション（スプラッシュ画面） 🔽 -->
@@ -29,276 +31,349 @@
         
         <!-- ヘッダー -->
         <header id="app-header">
-            <img src="images/logo.webp" alt="PicScribe Logo" id="app-logo">
-            <div class="header-content">
-                <h1 class="app-title"><span class="title-pic">Pic</span><span class="title-scribe">Scribe</span></h1>
-                <div class="app-subtitle">ENGLISH WRITING PLATFORM</div>
-                <div class="app-desc">見る・まねる・組み立てる・自分の英語を書く</div>
-            </div>
+            <a href="#selection-screen" class="journey-brand" id="journey-home-link" aria-label="PicScribe ホーム">
+                <img src="images/logo.webp" alt="" id="app-logo">
+                <div class="header-content">
+                    <h1 class="app-title"><span class="title-pic">Pic</span><span class="title-scribe">Scribe</span></h1>
+                    <div class="app-subtitle">ENGLISH WRITING PLATFORM</div>
+                </div>
+            </a>
+            <nav class="journey-header-nav" aria-label="メインメニュー">
+                <button type="button" class="journey-header-home" data-journey-home>ホーム</button>
+                <button type="button" id="journey-record-link" class="journey-header-link">マイ作品 <span aria-hidden="true">↗</span></button>
+            </nav>
         </header>
 
         <!-- 🔽 ホーム画面（学習トラック ＆ 画像選択） 🔽 -->
         <div id="selection-screen">
-            <div class="ws-home">
-                <div class="ws-home-intro">
-                    <div><p class="ws-eyebrow">ENGLISH WRITING STUDIO</p><h2>言いたいことを、英語に。</h2>
-                    <p>写真から一文をつくり、表現をまねて、英検やエッセイに挑戦しよう。</p></div>
-                    <button type="button" class="ws-main-btn" data-studio-group="photo">ガイド付き写真描写を始める →</button>
-                </div>
-                <button type="button" class="wn-home" data-studio-group="navigator"><span><small>FREE WRITING</small><strong>Writing Navigator</strong><span>自由に書く。詰まったら、アイデア・言い換え・語彙を探す。</span></span><b aria-hidden="true">→</b></button>
-                <div class="ws-track-grid">
-                    <button type="button" class="ws-track" data-studio-group="photo"><img src="images/cafe_woman.webp" alt=""><span><strong>Picture Description</strong><small>写真を見て、動作・背景・詳細を書く</small></span></button>
-                    <button type="button" class="ws-track" data-studio-group="email"><img src="images/library_boy.webp" alt=""><span><strong>E-mail Writing</strong><small>英検3級・準2級 · 返信と質問</small></span></button>
-                    <button type="button" class="ws-track" data-studio-group="opinion"><img src="images/003.webp" alt=""><span><strong>Opinion Writing</strong><small>英検3級・準2級・2級 · 意見と理由</small></span></button>
-                    <button type="button" class="ws-track" data-studio-group="essay"><img src="images/004.webp" alt=""><span><strong>5-Paragraph Essay</strong><small>導入・本文3段落・結論を組み立てる</small></span></button>
-                </div>
+            <div class="ws-home journey-home">
+                <section class="journey-hero" aria-labelledby="journey-title">
+                    <img class="journey-hero-art" src="images/brand/hero-writing.webp" alt="" width="1536" height="1024" fetchpriority="high" decoding="async">
+                    <div class="journey-hero-copy">
+                        <h2 id="journey-title">書くたび、<br>世界が広がる<span>。</span></h2>
+                        <p>あなたの英語で、<br class="journey-mobile-break">物語をつくろう。</p>
+                        <button type="button" class="journey-primary" id="journey-daily-start">今日のクエスト <span aria-hidden="true">→</span></button>
+                        <div class="journey-hero-note" id="journey-daily-status" aria-live="polite">今日のお題を準備中</div>
+                    </div>
+                    <div class="journey-daily-preview">
+                        <img id="journey-daily-image" src="images/010.webp" alt="" width="64" height="44" decoding="async">
+                        <div class="journey-visual-copy"><span>今日のお題</span><strong id="journey-daily-title">Friends at a café</strong><small id="journey-daily-prompt">写真を見て、あなたの言葉で描写しよう。</small></div>
+                    </div>
+                </section>
+
+                <section aria-labelledby="journey-tracks-title" class="journey-tracks">
+                    <div class="journey-section-head"><div><h2 id="journey-tracks-title">今日は何を書こう？</h2></div><button class="journey-link" type="button" id="journey-library-link">写真一覧を見る <span aria-hidden="true">↗</span></button></div>
+                    <div class="journey-grid">
+                        <article class="journey-card journey-picture">
+                            <button type="button" class="journey-card-cover" data-open-photo-library aria-label="写真描写チャレンジの写真を選ぶ"><img src="images/brand/picture.webp" width="768" height="512" alt="" decoding="async"></button>
+                            <div class="journey-card-title"><h3>写真描写</h3><small>Picture Adventure</small></div>
+                            <div class="journey-card-content">
+                                <button type="button" class="journey-card-action" data-open-photo-library><span><strong>写真を選んで挑戦</strong><small>35シーン・ヒント・ゲーム感覚</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-group="photo"><span><strong>ガイド付き写真描写</strong><small>一文ずつ組み立てる</small></span><b aria-hidden="true">→</b></button>
+                            </div>
+                        </article>
+                        <article class="journey-card journey-exam">
+                            <div class="journey-card-cover"><img src="images/brand/academic.webp" width="768" height="512" alt="" decoding="async"></div>
+                            <div class="journey-card-title"><h3>英検・エッセイ</h3><small>Academic &amp; Exam</small></div>
+                            <div class="journey-card-content">
+                                <button type="button" class="journey-card-action" data-studio-group="email"><span><strong>英検 Eメール</strong><small>3級・準2級</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-group="opinion"><span><strong>英検 英作文</strong><small>3級・準2級・2級</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-group="essay"><span><strong>5-Paragraph Essay</strong><small>5段落の骨組み</small></span><b aria-hidden="true">→</b></button>
+                            </div>
+                        </article>
+                        <article class="journey-card journey-story">
+                            <button type="button" class="journey-card-cover" data-studio-lesson="nav-story-adventure" aria-label="冒険の物語を書く"><img src="images/brand/story.webp" width="768" height="512" alt="" decoding="async"></button>
+                            <div class="journey-card-title"><h3>ストーリー</h3><small>Storytelling</small></div>
+                            <div class="journey-card-content">
+                                <button type="button" class="journey-card-action" data-studio-lesson="nav-story-adventure"><span><strong>冒険の物語を書く</strong><small>始まりから結末まで</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-lesson="nav-experience"><span><strong>思い出を書く</strong><small>自分の経験を伝える</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-lesson="nav-future-goals"><span><strong>将来の夢を書く</strong><small>目標・理由・計画</small></span><b aria-hidden="true">→</b></button>
+                            </div>
+                        </article>
+                        <article class="journey-card journey-free">
+                            <button type="button" class="journey-card-cover" data-studio-lesson="nav-custom" aria-label="自由英作文を書く"><img src="images/brand/free-writing.webp" width="768" height="512" alt="" decoding="async"></button>
+                            <div class="journey-card-title"><h3>自由英作文</h3><small>Free Writing Studio</small></div>
+                            <div class="journey-card-content">
+                                <button type="button" class="journey-card-action" data-studio-group="navigator"><span><strong>テーマを選んで書く</strong><small>Writing Navigator 付き</small></span><b aria-hidden="true">→</b></button>
+                                <button type="button" class="journey-card-action" data-studio-lesson="nav-custom"><span><strong>自分でお題を決める</strong><small>アイデア・表現・語彙を検索</small></span><b aria-hidden="true">→</b></button>
+                            </div>
+                        </article>
+                    </div>
+                </section>
+
+                <section class="journey-record" id="journey-record" aria-labelledby="journey-record-title">
+                    <div class="journey-record-head"><div><h2 id="journey-record-title">My Writing Journey</h2><p>書いた分だけ、あなたの英語が育っていく。</p></div><button class="journey-link" type="button" id="journey-record-toggle" aria-expanded="false" aria-controls="journey-record-detail">記録を見る <span aria-hidden="true">↓</span></button></div>
+                    <div class="journey-record-body"><div class="journey-stats">
+                        <div><span>完成した作品</span><strong id="journey-count">0</strong><small>作品</small></div>
+                        <div><span>書いた英単語</span><strong id="journey-words">0</strong><small>words</small></div>
+                        <div><span>挑戦したテーマ</span><strong id="journey-topic-count">0</strong><small>テーマ</small></div>
+                    </div>
+                    <div class="journey-goal"><label for="journey-goal-meter" id="journey-goal-label">次の目標：1作品</label><progress id="journey-goal-meter" value="0" max="1" aria-labelledby="journey-goal-label"></progress><span id="journey-goal-count">0 / 1 作品</span></div></div>
+                    <div id="journey-record-detail" hidden>
+                        <div id="journey-badges" class="journey-badges"></div>
+                        <h3>最近の作品記録</h3><div id="journey-history"></div>
+                        <div class="journey-record-footer"><small>作品のテーマ・語数・日付のみ端末に記録（1テーマ1日1回、最大500件）。</small><button type="button" class="journey-link" id="journey-clear-record">記録を消去</button></div>
+                    </div>
+                </section>
+                <section class="journey-navigator" aria-labelledby="journey-navigator-title">
+                    <div class="journey-navigator-heading"><h2 id="journey-navigator-title">Writing Navigator</h2><p>書く手が止まったら、ここから。</p></div>
+                    <div class="journey-navigator-tools">
+                        <button type="button" data-navigator-tool="ideas">アイデア</button>
+                        <button type="button" data-navigator-tool="frames">表現の型</button>
+                        <button type="button" data-navigator-tool="rephrase">言い換え</button>
+                        <button type="button" data-navigator-tool="words">語彙</button>
+                        <button type="button" data-navigator-tool="natural">自然な英語</button>
+                    </div>
+                    <button type="button" class="journey-audio-start" data-studio-lesson="nav-custom"><small>Copeak 連携</small>書いて音読へ <span aria-hidden="true">→</span></button>
+                </section>
             </div>
-            <details id="ws-library-toggle"><summary>写真描写チャレンジ（35シーン）を見る</summary>
+            <details id="ws-library-toggle"><summary>Picture Adventure · 写真描写チャレンジ（35シーン）</summary>
+            <p class="journey-gallery-intro">気になる写真を選んでスタート。ヒントを使って描写のカバー率を上げよう。</p>
             <div class="sub-categories-wrapper">
                 <div id="macro-picture" class="macro-panel active-panel">
                     <div class="category-section">
                         <h2 class="category-title">Daily Life <span>(日常生活)</span></h2>
                         <div class="image-grid">
                             <div class="image-card" data-scene="cafe" role="button" tabindex="0">
-                                <img src="images/cafe_woman.webp" alt="At a Cafe">
+                                <img src="images/cafe_woman.webp" alt="At a Cafe" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">At a Cafe</h3>
                                     <p class="image-card-desc">カフェでくつろぐ女性を描写しよう</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="library_boy" role="button" tabindex="0">
-                                <img src="images/library_boy.webp" alt="Library Boy">
+                                <img src="images/library_boy.webp" alt="Library Boy" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Library</h3>
                                     <p class="image-card-desc">図書館で勉強する男子生徒を描写しよう</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_003" role="button" tabindex="0">
-                                <img src="images/003.webp" alt="Scene 003">
+                                <img src="images/003.webp" alt="Scene 003" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">A morning routine</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_004" role="button" tabindex="0">
-                                <img src="images/004.webp" alt="Scene 004">
+                                <img src="images/004.webp" alt="Scene 004" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Study time</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_005" role="button" tabindex="0">
-                                <img src="images/005.webp" alt="Scene 005">
+                                <img src="images/005.webp" alt="Scene 005" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Cooking breakfast</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_006" role="button" tabindex="0">
-                                <img src="images/006.webp" alt="Scene 006">
+                                <img src="images/006.webp" alt="Scene 006" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Reading on the sofa</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_007" role="button" tabindex="0">
-                                <img src="images/007.webp" alt="Scene 007">
+                                <img src="images/007.webp" alt="Scene 007" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Writing in the evening</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_008" role="button" tabindex="0">
-                                <img src="images/008.webp" alt="Scene 008">
+                                <img src="images/008.webp" alt="Scene 008" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Studying English</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_009" role="button" tabindex="0">
-                                <img src="images/009.webp" alt="Scene 009">
+                                <img src="images/009.webp" alt="Scene 009" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Bedtime reading</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_010" role="button" tabindex="0">
-                                <img src="images/010.webp" alt="Scene 010">
+                                <img src="images/010.webp" alt="Scene 010" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Friends at a café</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_011" role="button" tabindex="0">
-                                <img src="images/011.webp" alt="Scene 011">
+                                <img src="images/011.webp" alt="Scene 011" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Frisbee in the park</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_012" role="button" tabindex="0">
-                                <img src="images/012.webp" alt="Scene 012">
+                                <img src="images/012.webp" alt="Scene 012" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Playing together</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_013" role="button" tabindex="0">
-                                <img src="images/013.webp" alt="Scene 013">
+                                <img src="images/013.webp" alt="Scene 013" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Classroom project</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_014" role="button" tabindex="0">
-                                <img src="images/014.webp" alt="Scene 014">
+                                <img src="images/014.webp" alt="Scene 014" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Shopping for clothes</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_015" role="button" tabindex="0">
-                                <img src="images/015.webp" alt="Scene 015">
+                                <img src="images/015.webp" alt="Scene 015" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Family dinner</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_016" role="button" tabindex="0">
-                                <img src="images/016.webp" alt="Scene 016">
+                                <img src="images/016.webp" alt="Scene 016" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">At the station</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_017" role="button" tabindex="0">
-                                <img src="images/017.webp" alt="Scene 017">
+                                <img src="images/017.webp" alt="Scene 017" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Waiting for a bus</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_018" role="button" tabindex="0">
-                                <img src="images/018.webp" alt="Scene 018">
+                                <img src="images/018.webp" alt="Scene 018" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">A rainy day</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_019" role="button" tabindex="0">
-                                <img src="images/019.webp" alt="Scene 019">
+                                <img src="images/019.webp" alt="Scene 019" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Watching sunset</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_020" role="button" tabindex="0">
-                                <img src="images/020.webp" alt="Scene 020">
+                                <img src="images/020.webp" alt="Scene 020" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Autumn jogging</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_021" role="button" tabindex="0">
-                                <img src="images/021.webp" alt="Scene 021">
+                                <img src="images/021.webp" alt="Scene 021" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Building a snowman</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_022" role="button" tabindex="0">
-                                <img src="images/022.webp" alt="Scene 022">
+                                <img src="images/022.webp" alt="Scene 022" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Night in the city</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_023" role="button" tabindex="0">
-                                <img src="images/023.webp" alt="Scene 023">
+                                <img src="images/023.webp" alt="Scene 023" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Walking a dog</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_024" role="button" tabindex="0">
-                                <img src="images/024.webp" alt="Scene 024">
+                                <img src="images/024.webp" alt="Scene 024" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">At the airport</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_025" role="button" tabindex="0">
-                                <img src="images/025.webp" alt="Scene 025">
+                                <img src="images/025.webp" alt="Scene 025" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">At the museum</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_026" role="button" tabindex="0">
-                                <img src="images/026.webp" alt="Scene 026">
+                                <img src="images/026.webp" alt="Scene 026" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Fruit market</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_027" role="button" tabindex="0">
-                                <img src="images/027.webp" alt="Scene 027">
+                                <img src="images/027.webp" alt="Scene 027" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Mountain summit</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_028" role="button" tabindex="0">
-                                <img src="images/028.webp" alt="Scene 028">
+                                <img src="images/028.webp" alt="Scene 028" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Beach cleanup</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_029" role="button" tabindex="0">
-                                <img src="images/029.webp" alt="Scene 029">
+                                <img src="images/029.webp" alt="Scene 029" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Summer festival</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_030" role="button" tabindex="0">
-                                <img src="images/030.webp" alt="Scene 030">
+                                <img src="images/030.webp" alt="Scene 030" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Online exchange</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_031" role="button" tabindex="0">
-                                <img src="images/031.webp" alt="Scene 031">
+                                <img src="images/031.webp" alt="Scene 031" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Virtual reality</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_032" role="button" tabindex="0">
-                                <img src="images/032.webp" alt="Scene 032">
+                                <img src="images/032.webp" alt="Scene 032" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Future presentation</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_033" role="button" tabindex="0">
-                                <img src="images/033.webp" alt="Scene 033">
+                                <img src="images/033.webp" alt="Scene 033" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Robotics lab</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_034" role="button" tabindex="0">
-                                <img src="images/034.webp" alt="Scene 034">
+                                <img src="images/034.webp" alt="Scene 034" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Green city</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
                                 </div>
                             </div>
                             <div class="image-card" data-scene="scene_035" role="button" tabindex="0">
-                                <img src="images/035.webp" alt="Scene 035">
+                                <img src="images/035.webp" alt="Scene 035" loading="lazy" decoding="async">
                                 <div class="image-card-info">
                                     <h3 class="image-card-title">Our shared Earth</h3>
                                     <p class="image-card-desc">写真を観察して英語で描写</p>
@@ -310,11 +385,16 @@
 
             </div>
                 </details>
+            <nav class="journey-mobile-nav" aria-label="学習メニュー">
+                <button type="button" data-journey-home><span aria-hidden="true" class="nav-home-mark"></span>ホーム</button>
+                <button type="button" data-open-photo-library><span aria-hidden="true" class="nav-photo-mark"></span>写真一覧</button>
+                <button type="button" data-journey-record><span aria-hidden="true" class="nav-record-mark"></span>マイ作品</button>
+            </nav>
         </div>
         <section id="writing-studio" class="ws-studio hidden" aria-label="Writing Studio">
             <div class="ws-topbar">
                 <button type="button" class="ws-plain" id="ws-home-btn">← ホーム</button>
-                <span class="ws-topbrand">PicScribe <span>Writing Studio</span></span>
+                <span class="ws-topbrand"><img src="images/logo.webp" alt=""> Pic<span class="studio-brand-accent">Scribe</span></span>
                 <select id="ws-lesson-select" aria-label="練習問題"></select>
             </div>
             <div class="ws-heading">
@@ -329,16 +409,17 @@
             </nav>
             <div class="ws-layout">
                 <aside class="ws-prompt-col">
-                    <div class="ws-panel">
-                        <span class="ws-eyebrow">QUESTION</span>
+                    <div class="ws-panel ws-question-panel">
+                        <span class="ws-eyebrow">今日のテーマ / QUESTION</span>
                         <img id="ws-photo" class="ws-photo" alt="" hidden>
+                        <img id="ws-section-art" class="ws-section-art" alt="" width="768" height="512" decoding="async" hidden>
                         <div id="ws-prompt" class="ws-prompt" lang="en"></div>
                         <ol id="ws-questions" class="ws-questions" lang="en"></ol>
                         <p id="ws-format"></p>
                         <a id="ws-source" target="_blank" rel="noopener noreferrer" hidden>公式の出題形式を確認 ↗</a>
                     </div>
                     <div class="ws-panel ws-structure"><h2>Writing map</h2><ol id="ws-structure-list"></ol></div>
-                    <div class="ws-panel ws-privacy"><strong>あなたの下書き</strong><p>この画面の入力は外部へ送信しません。保存する場合は、この端末のブラウザに残ります。</p><div class="ws-actions"><button id="ws-save" type="button">端末に保存</button><button id="ws-clear" type="button">消去</button></div><small id="ws-save-status" role="status"></small></div>
+                    <div class="ws-panel ws-privacy"><strong>下書き</strong><div class="ws-actions"><button id="ws-save" type="button">端末に保存</button><button id="ws-clear" type="button">消去</button></div><details><summary>プライバシーについて</summary><p>入力は外部に送信されません。下書きは保存操作をすると、この端末のブラウザに残ります。</p></details><small id="ws-save-status" role="status"></small></div>
                 </aside>
                 <main class="ws-panel ws-workspace">
                     <div class="ws-workspace-heading"><div><h2 id="ws-stage-title"></h2><p id="ws-stage-desc"></p></div></div>
@@ -502,6 +583,8 @@
                             </button>
                         </div>
                         
+                        <button type="button" id="journey-picture-complete" class="journey-picture-complete">作品を完成させる</button>
+                        <p id="journey-picture-status" class="journey-picture-status" role="status"></p>
                         <div id="speech-result-area" class="hidden" style="background: transparent; border: none; padding: 0;">
                             
                             <div class="reading-record-box">
@@ -625,6 +708,7 @@
     <script src="js/navigator/topics.js" defer></script>
     <script src="js/navigator/language.js" defer></script>
     <script src="js/navigator/coach.js" defer></script>
+    <script src="js/journey.js" defer></script>
     <script src="js/writing-studio.js" defer></script>
 </body>
 </html>

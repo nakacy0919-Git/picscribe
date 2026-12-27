@@ -34,6 +34,7 @@
   const answer=()=>draft.mode==='free'?draft.free:draft.guided.map(s=>s.trim()).filter(Boolean).join(lesson.group==='essay'||lesson.group==='opinion'?'\n\n':' ');
   function countUpdate(){
     const count=words(answer()).length; $('ws-word-count').textContent=count;
+    const meter=$('ws-writing-meter');if(meter){meter.value=Math.min(count,lesson.min);$('ws-writing-meter-label').textContent=count+' / '+lesson.min+'語';}
     $('ws-range').textContent=lesson.group==='navigator'?'自由記述':'目安 '+lesson.min+'–'+lesson.max+'語';
     $('ws-word-count').parentElement.classList.toggle('in-range',count>=lesson.min&&count<=lesson.max);
     [...$('ws-structure-list').children].forEach((n,i)=>n.classList.toggle('filled',draft.mode==='guided'&&!!draft.guided[i].trim()));
@@ -51,7 +52,7 @@
     const host=el('div',undefined,'ws-beat');
     const engine=window.CopeakBeat;
     if(!engine){host.textContent='Rhythm Guideを読み込めませんでした。';return host;}
-    host.append(el('small','CoPeak Beat Guide · 山が高いほど強く・長めに。低い語は軽く。点線は推定。音声の採点ではありません。'));
+    host.append(el('small','Copeak Beat Guide · 山が高いほど強く・長めに。低い語は軽く。点線は推定。音声の採点ではありません。'));
     const line=el('div',undefined,'ws-beat-words');line.lang='en';host.append(line);
     const tokens=text.trim().split(/\s+/).filter(Boolean).slice(0,180);
     const groups=[];let start=0;
@@ -95,7 +96,7 @@
       review:['書いた英文を振り返る','語数と自己チェックを確認し、声に出して改善しよう。自動採点ではありません。']
     };
     $('ws-stage-title').textContent=isNav&&stage==='write'?'自分の言葉で書く':headings[stage][0];$('ws-stage-desc').textContent=isNav&&stage==='write'?'まずは自由に書きましょう。必要なときだけ、Writing Navigatorから助けを選べます。':headings[stage][1];
-    document.querySelectorAll('[data-ws-step]').forEach(b=>{if(b.dataset.wsStep===stage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
+    document.querySelectorAll('[data-ws-step]').forEach(b=>{if(b.dataset.wsStep===stage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.classList.toggle('ws-step-done',b.dataset.wsStep==='copy'&&lesson.parts.length>0&&lesson.parts.every((p,i)=>norm(draft.copy[i])===norm(p.model))||b.dataset.wsStep==='review'&&window.PicScribeJourney.completedToday(lesson.id));});
     if(stage==='learn'){
       lesson.parts.forEach((p,i)=>{const card=partCard(p,i);showModel(card,p,i===0);main.append(card);});
     }else if(stage==='copy'){
@@ -103,10 +104,10 @@
       const toggle=btn(hiddenCopy?'モデルを表示':'モデルを隠す',()=>{hiddenCopy=!hiddenCopy;renderStage();});modes.append(toggle);main.append(modes);
       lesson.parts.forEach((p,i)=>{
         const card=partCard(p,i,!hiddenCopy);if(!hiddenCopy)showModel(card,p,i===0);
-        const progress=el('small',undefined,'ws-copy-progress');
-        const update=()=>{const a=norm(draft.copy[i]),b=norm(p.model);let prefix=0;while(prefix<Math.min(a.length,b.length)&&a[prefix]===b[prefix])prefix++;progress.textContent=a===b?'一致しました！':prefix+' / '+b.length+' 文字（先頭から一致）';progress.classList.toggle('ok',a===b);};
+        const progress=el('small',undefined,'ws-copy-progress'),meter=el('progress',undefined,'ws-copy-meter');meter.max=norm(p.model).length;meter.setAttribute('aria-label',p.label+' のコピー進捗');
+        const update=()=>{const a=norm(draft.copy[i]),b=norm(p.model);let prefix=0;while(prefix<Math.min(a.length,b.length)&&a[prefix]===b[prefix])prefix++;progress.textContent=a===b?'一致しました！':prefix+' / '+b.length+' 文字（先頭から一致）';progress.classList.toggle('ok',a===b);meter.value=prefix;card.classList.toggle('copy-done',a===b);};
         field(card,draft.copy[i],v=>{draft.copy[i]=v;update();},p.label+' の例文を入力');
-        card.append(progress);update();main.append(card);
+        card.append(meter,progress);update();main.append(card);
       });
     }else if(stage==='write'){
       const modes=el('div',undefined,'ws-modes');
@@ -114,7 +115,7 @@
         const b=btn(mode==='guided'?'骨組みガイド':'本番練習（ヒントなし）',()=>{if(mode===draft.mode)return;if(mode==='free'&&!draft.free)draft.free=answer();draft.mode=mode;draft.checks.fill(false);renderStage();});
         b.setAttribute('aria-pressed',String(mode===draft.mode));modes.append(b);
       }
-      if(!isNav)main.append(modes);
+      if(!isNav){main.append(modes);const progress=el('div',undefined,'ws-writing-progress'),label=el('span','0 / '+lesson.min+'語'),meter=el('progress');label.id='ws-writing-meter-label';meter.id='ws-writing-meter';meter.max=lesson.min;meter.value=Math.min(words(answer()).length,lesson.min);meter.setAttribute('aria-label','目安語数までの進捗');progress.append(el('span','目安まで'),meter,label);main.append(progress);}
       if(lesson.group==='email')main.append(el('div','挨拶と結びは記入済み。返信本文のみ入力してください。','ws-notice'));
       const layout=el('div',undefined,'wn-work');const editor=el('div',undefined,'wn-editor');layout.append(editor);main.append(layout);
       const editors=[];
@@ -132,17 +133,31 @@
       if(response){audioTools(main,response,true);const controls=el('div',undefined,'ws-actions');
         controls.append(btn('英文をコピー',async()=>{try{await navigator.clipboard.writeText(response);copyStatus.textContent='コピーしました。';}catch(_){copyStatus.textContent='コピーに失敗しました。英文を選択してコピーしてください。';}}),btn('テキストを保存',()=>{const url=URL.createObjectURL(new Blob([response],{type:'text/plain;charset=utf-8'}));const a=el('a');a.href=url;a.download='picscribe-'+lesson.id+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
         const copyStatus=el('small');copyStatus.setAttribute('role','status');controls.append(copyStatus);main.append(controls);
-        const copeak=el('a','CoPeakで音読教材を作る ↗');
+        const copeak=el('a','Copeakで音読教材を作る ↗');
         copeak.href='https://copeak.pic-speak-story.com/';copeak.target='_blank';copeak.rel='noopener noreferrer';
-        main.append(el('p','CoPeakの「Target Text（学習テキスト）」に、コピーした英文を貼り付けて練習できます。英文は自動送信されません。'),copeak);
+        main.append(el('p','Copeakの「Target Text（学習テキスト）」に、コピーした英文を貼り付けて練習できます。英文は自動送信されません。'),copeak);
+      }
+      if(response&&n>0){
+        const completed=el('section',undefined,'ws-completion');const message=el('div'),heading=el('h3'),info=el('p');
+        const finish=btn('作品を完成させる',()=>{
+          const result=window.PicScribeJourney.record(lesson.id,n);
+          if(!result.ok)return;
+          completed.classList.add('is-complete');heading.textContent='✓ 作品完成！';info.textContent=result.saved?'今日の作品に記録しました。あなたの一文が、次の一歩につながります。':'作品完成！この端末には記録できませんでした。';
+          finish.textContent='作品記録を更新';if(result.new)window.PicScribeJourney.celebrate();window.PicScribeJourney.render();
+        },'ws-main-btn');
+        const done=window.PicScribeJourney.completedToday(lesson.id);heading.textContent=done?'✓ 今日の作品を完成済み':'自分の言葉で書けた！';info.textContent=done?'さらに推敲したら作品記録を更新できます。':'自己チェックと音読を終えたら、作品を完成させましょう。';
+        completed.classList.toggle('is-complete',done);if(done)finish.textContent='作品記録を更新';message.append(heading,info);completed.append(message,finish);
+        // Placed after the review checklist below.
+        completed.dataset.completion='true';
+        main.append(completed);
       }
       const list=el('div',undefined,'ws-checklist');list.append(el('strong','Self-check'));
-      lesson.review.forEach((q,i)=>{const label=el('label'),cb=el('input');cb.type='checkbox';cb.checked=draft.checks[i];cb.addEventListener('change',()=>{draft.checks[i]=cb.checked;});label.append(cb,el('span',q));list.append(label);});main.append(list);
+      lesson.review.forEach((q,i)=>{const label=el('label'),cb=el('input');cb.type='checkbox';cb.checked=draft.checks[i];cb.addEventListener('change',()=>{draft.checks[i]=cb.checked;});label.append(cb,el('span',q));list.append(label);});const completion=main.querySelector('[data-completion]');if(completion)main.insertBefore(list,completion);else main.append(list);
       if(!isNav&&!reviewModel)main.append(btn('モデル解答と比較',()=>{reviewModel=true;renderStage();}));
       else if(!isNav){main.append(btn('モデル解答を閉じる',()=>{reviewModel=false;renderStage();}));lesson.parts.forEach((p,i)=>{const card=partCard(p,i);showModel(card,p);main.append(card);});}
     }
     $('ws-prev').disabled=stage===(isNav?'write':'learn');$('ws-prev').textContent=isNav?'← 書く':'← 戻る';
-    $('ws-next').textContent=isNav?(stage==='review'?'次のお題 →':'音読・振り返り →'):(stage==='review'?'次の問題 →':'次へ →');
+    $('ws-next').textContent=isNav?(stage==='review'?'次のお題 →':'音読・振り返り →'):({learn:'まねて書く →',copy:'自分で書く →',write:'音読・振り返り →',review:'次の問題 →'}[stage]);
     $('ws-next').disabled=stage==='review'&&(lessons.indexOf(lesson)===lessons.length-1||lessons[lessons.indexOf(lesson)+1]?.group==='navigator'&&!isNav);
     countUpdate();
     if(focus){$('ws-stage-title').setAttribute('tabindex','-1');$('ws-stage-title').focus({preventScroll:true});}
@@ -165,22 +180,34 @@
     $('ws-format').textContent=l.format;
     $('ws-questions').replaceChildren(...(l.questions||[]).map(q=>el('li',q)));$('ws-questions').hidden=!l.questions;
     const photo=$('ws-photo');photo.hidden=!l.image;if(l.image){photo.src=l.image;photo.alt=l.title;}else photo.removeAttribute('src');
+    const art=$('ws-section-art'), trackArt={email:'academic',opinion:'academic',essay:'academic',navigator:['nav-story-adventure','nav-experience','nav-future-goals'].includes(l.id)?'story':'free-writing'};
+    const illustration=trackArt[l.group];art.hidden=!!l.image||!illustration;
+    if(!art.hidden)art.src='images/brand/'+illustration+'.webp';else art.removeAttribute('src');
     const source=$('ws-source');source.hidden=!l.source;if(l.source)source.href=l.source;else source.removeAttribute('href');
     $('ws-structure-list').replaceChildren(...l.parts.map(p=>el('li',p.label)));
     $('ws-save-status').textContent='';renderStage();
   }
-  function open(group){
+  function openLesson(id){
+    const selected=lessons.find(l=>l.id===id);if(!selected)return;
     document.getElementById('app-header').classList.add('hidden');document.getElementById('selection-screen').classList.add('hidden');document.getElementById('game-container').classList.add('hidden');
-    $('writing-studio').classList.remove('hidden');selectLesson(lessons.find(l=>l.group===group)||lessons[0]);window.scrollTo(0,0);
+    $('writing-studio').classList.remove('hidden');selectLesson(selected);window.scrollTo(0,0);
   }
+  function open(group){openLesson((lessons.find(l=>l.group===group)||lessons[0]).id);}
   for(const [group,label] of Object.entries(groupLabels)){
     const optgroup=el('optgroup');optgroup.label=label;
     for(const l of lessons.filter(x=>x.group===group)){const option=el('option',l.title+' — '+l.level);option.value=l.id;optgroup.append(option);} $('ws-lesson-select').append(optgroup);
   }
   document.querySelectorAll('[data-studio-group]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.studioGroup)));
+  document.querySelectorAll('[data-studio-lesson]').forEach(b=>b.addEventListener('click',()=>openLesson(b.dataset.studioLesson)));
+  document.querySelectorAll('[data-navigator-tool]').forEach(b=>b.addEventListener('click',()=>{
+    openLesson('nav-custom');
+    const tool=Array.from(document.querySelectorAll('[data-wn-tool]')).find(t=>t.dataset.wnTool===b.dataset.navigatorTool);
+    if(tool){tool.click();tool.focus({preventScroll:true});if(matchMedia('(max-width: 760px)').matches)tool.scrollIntoView({block:'nearest'});}
+  }));
+  window.PicScribeJourney.init(lessons,openLesson);
   $('ws-lesson-select').addEventListener('change',e=>{const l=lessons.find(x=>x.id===e.target.value);if(l){selectLesson(l);window.scrollTo(0,0);}});
   document.querySelectorAll('[data-ws-step]').forEach(b=>b.addEventListener('click',()=>{stage=b.dataset.wsStep;renderStage(true);}));
-  $('ws-home-btn').addEventListener('click',()=>{stopSpeech();$('writing-studio').classList.add('hidden');showSelectionScreen();window.scrollTo(0,0);});
+  $('ws-home-btn').addEventListener('click',()=>{stopSpeech();$('writing-studio').classList.add('hidden');showSelectionScreen();window.PicScribeJourney.render();window.scrollTo(0,0);});
   $('ws-prev').addEventListener('click',()=>{const i=stages.indexOf(stage);if(lesson.group==='navigator'){if(stage==='review'){stage='write';renderStage(true);}return;}if(i>0){stage=stages[i-1];renderStage(true);}});
   $('ws-next').addEventListener('click',()=>{const i=stages.indexOf(stage);if(i<3){stage=stages[i+1];renderStage(true);}else{const l=lessons[lessons.indexOf(lesson)+1];if(l)selectLesson(l);}window.scrollTo(0,0);});
   $('ws-save').addEventListener('click',()=>{try{localStorage.setItem(storageKey+lesson.id,JSON.stringify(draft));$('ws-save-status').textContent='この端末に保存しました。共有端末では授業後に消去してください。';}catch(_){$('ws-save-status').textContent='保存できませんでした。英文は振り返り画面からテキスト保存できます。';}});

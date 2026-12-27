@@ -214,7 +214,8 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function triggerCelebration(accuracy) {
-        if (typeof confetti === 'undefined') return;
+        if (typeof confetti === 'undefined' || typeof confetti.create !== 'function' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const fire=confetti.create(null,{resize:true,useWorker:false,disableForReducedMotion:true});
         if (accuracy === 100) {
             var duration = 3 * 1000;
             var animationEnd = Date.now() + duration;
@@ -224,13 +225,13 @@ document.addEventListener("DOMContentLoaded", () => {
                 var timeLeft = animationEnd - Date.now();
                 if (timeLeft <= 0) return clearInterval(interval);
                 var particleCount = 50 * (timeLeft / duration);
-                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
-                confetti(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
+                fire(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.1, 0.3), y: Math.random() - 0.2 } }));
+                fire(Object.assign({}, defaults, { particleCount, origin: { x: randomInRange(0.7, 0.9), y: Math.random() - 0.2 } }));
             }, 250);
         } else if (accuracy >= 90) {
-            confetti({ particleCount: 150, spread: 100, origin: { y: 0.6 }, zIndex: 10005, colors: ['#3b82f6', '#10b981', '#f59e0b', '#ffffff'] });
+            fire({ particleCount: 150, spread: 100, origin: { y: 0.6 }, zIndex: 10005, colors: ['#3b82f6', '#10b981', '#f59e0b', '#ffffff'] });
         } else if (accuracy >= 80) {
-            confetti({ particleCount: 60, spread: 70, origin: { y: 0.6 }, zIndex: 10005 });
+            fire({ particleCount: 60, spread: 70, origin: { y: 0.6 }, zIndex: 10005 });
         }
     }
 
