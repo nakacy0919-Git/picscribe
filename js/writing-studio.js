@@ -1,17 +1,20 @@
 (function() {
   'use strict';
-  const lessons=window.PicScribeLessons;
+  const navReview=['自分が伝えたいことが明確に書けた','理由や具体例・描写を必要に応じて加えた','提案された表現を自分の文脈に合わせた','音読して、意味の流れやリズムを確認した'];
+  const navLessons=window.PicScribeNavigatorTopics.map(t=>({id:'nav-'+t.id,group:'navigator',title:t.title,prompt:t.prompt,format:t.ja+' · 自由記述（語数制限なし）',level:'Writing Navigator',topicId:t.id,parts:[],review:navReview}));
+  navLessons.push({id:'nav-custom',group:'navigator',title:'Your own topic',prompt:'What would you like to write about?',format:'自分でお題を設定して自由に書く',level:'Writing Navigator',topicId:'',parts:[],review:navReview});
+  const lessons=window.PicScribeLessons.concat(navLessons);
   const $=id=>document.getElementById(id);
   const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
   const btn=(text,fn,cls)=>{const b=el('button',text,cls);b.type='button';b.addEventListener('click',fn);return b;};
   const norm=s=>s.trim().replace(/\s+/g,' ');
   const words=s=>s.match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g)||[];
   const stages=['learn','copy','write','review'];
-  const groupLabels={photo:'写真描写',email:'英検Eメール',opinion:'英検英作文',essay:'5段落エッセイ'};
+  const groupLabels={photo:'写真描写',email:'英検Eメール',opinion:'英検英作文',essay:'5段落エッセイ',navigator:'Writing Navigator（自由記述）'};
   const storageKey='picscribe.writing.v1.';
   const cache=new Map();
   let lesson, draft, stage='learn', hiddenCopy=false, reviewModel=false;
-  const fresh=l=>({guided:l.parts.map(()=>''),copy:l.parts.map(()=>''),free:'',mode:'guided',checks:l.review.map(()=>false)});
+  const fresh=l=>({guided:l.parts.map(()=>''),copy:l.parts.map(()=>''),free:'',mode:l.group==='navigator'?'free':'guided',checks:l.review.map(()=>false),navLevel:'A2',customTopic:''});
   function load(l){
     if(cache.has(l.id))return cache.get(l.id);
     const d=fresh(l);
@@ -21,6 +24,8 @@
         for(const k of ['guided','copy'])d[k]=d[k].map((_,i)=>typeof raw[k]?.[i]==='string'?raw[k][i].slice(0,3000):'');
         if(typeof raw.free==='string')d.free=raw.free.slice(0,12000);
         if(raw.mode==='free')d.mode='free';
+        if(['A1','A2','B1','B2','C1'].includes(raw.navLevel))d.navLevel=raw.navLevel;
+        if(typeof raw.customTopic==='string')d.customTopic=raw.customTopic.slice(0,250);
         d.checks=d.checks.map((_,i)=>raw.checks?.[i]===true);
       }
     }catch(_){}
@@ -29,7 +34,7 @@
   const answer=()=>draft.mode==='free'?draft.free:draft.guided.map(s=>s.trim()).filter(Boolean).join(lesson.group==='essay'||lesson.group==='opinion'?'\n\n':' ');
   function countUpdate(){
     const count=words(answer()).length; $('ws-word-count').textContent=count;
-    $('ws-range').textContent='目安 '+lesson.min+'–'+lesson.max+'語';
+    $('ws-range').textContent=lesson.group==='navigator'?'自由記述':'目安 '+lesson.min+'–'+lesson.max+'語';
     $('ws-word-count').parentElement.classList.toggle('in-range',count>=lesson.min&&count<=lesson.max);
     [...$('ws-structure-list').children].forEach((n,i)=>n.classList.toggle('filled',draft.mode==='guided'&&!!draft.guided[i].trim()));
   }
@@ -82,13 +87,14 @@
   }
   function renderStage(focus=false){
     stopSpeech();const main=$('ws-stage');main.replaceChildren();
+    const isNav=lesson.group==='navigator';
     const headings={
       learn:['まず、型を学ぼう','それぞれの役割・キー表現・例文を理解しよう。音読してリズムも確認できます。'],
       copy:['見て、聞いて、まねて書く','モデルの一文をキーボードで再現。慣れたらモデルを隠して思い出そう。'],
       write:['自分の英語を組み立てる','例文とは違う内容を考えてみましょう。短くても、質問に合う文を目指そう。'],
       review:['書いた英文を振り返る','語数と自己チェックを確認し、声に出して改善しよう。自動採点ではありません。']
     };
-    $('ws-stage-title').textContent=headings[stage][0];$('ws-stage-desc').textContent=headings[stage][1];
+    $('ws-stage-title').textContent=isNav&&stage==='write'?'自分の言葉で書く':headings[stage][0];$('ws-stage-desc').textContent=isNav&&stage==='write'?'まずは自由に書きましょう。必要なときだけ、Writing Navigatorから助けを選べます。':headings[stage][1];
     document.querySelectorAll('[data-ws-step]').forEach(b=>{if(b.dataset.wsStep===stage)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');});
     if(stage==='learn'){
       lesson.parts.forEach((p,i)=>{const card=partCard(p,i);showModel(card,p,i===0);main.append(card);});
@@ -108,17 +114,20 @@
         const b=btn(mode==='guided'?'骨組みガイド':'本番練習（ヒントなし）',()=>{if(mode===draft.mode)return;if(mode==='free'&&!draft.free)draft.free=answer();draft.mode=mode;draft.checks.fill(false);renderStage();});
         b.setAttribute('aria-pressed',String(mode===draft.mode));modes.append(b);
       }
-      main.append(modes);
+      if(!isNav)main.append(modes);
       if(lesson.group==='email')main.append(el('div','挨拶と結びは記入済み。返信本文のみ入力してください。','ws-notice'));
+      const layout=el('div',undefined,'wn-work');const editor=el('div',undefined,'wn-editor');layout.append(editor);main.append(layout);
+      const editors=[];
       if(draft.mode==='guided')lesson.parts.forEach((p,i)=>{
         const card=partCard(p,i);
-        field(card,draft.guided[i],v=>{draft.guided[i]=v;draft.checks.fill(false);countUpdate();},p.label+' — 自分の英文を入力');main.append(card);
+        editors.push(field(card,draft.guided[i],v=>{draft.guided[i]=v;draft.checks.fill(false);countUpdate();},p.label+' — 自分の英文を入力'));editor.append(card);
       });
-      else{const input=field(main,draft.free,v=>{draft.free=v;draft.checks.fill(false);countUpdate();},'解答を英語で書いてください',12000);input.classList.add('ws-free');}
+      else{const input=field(editor,draft.free,v=>{draft.free=v;draft.checks.fill(false);countUpdate();},'解答を英語で書いてください',12000);input.classList.add('ws-free');editors.push(input);}
+      window.PicScribeNavigator.mount({host:layout,editors,topicId:lesson.topicId||(lesson.group==='photo'?'picture-writing':lesson.group==='email'?'email-event':''),context:lesson.id==='nav-custom'?draft.customTopic:lesson.title+' '+lesson.prompt,level:draft.navLevel,onLevel:v=>{draft.navLevel=v;}});
     }else{
       const response=answer(),n=words(response).length;
       const h=el('h3','Your answer');main.append(h,el('div',response||'まだ英文がありません。自分で書くステップに戻って入力しましょう。','ws-review-answer'));
-      const notice=el('div',n<lesson.min?'語数が目安より少なめです。情報や理由を足せないか確認しましょう。':n>lesson.max?'語数が目安を超えています。重複を減らしてみましょう。':'語数は目安の範囲内です。内容・文法・構成は次の項目で確認しましょう。','ws-notice');
+      const notice=el('div',isNav?'書いた英文を声に出して、伝わり方を確認しましょう。':n<lesson.min?'語数が目安より少なめです。情報や理由を足せないか確認しましょう。':n>lesson.max?'語数が目安を超えています。重複を減らしてみましょう。':'語数は目安の範囲内です。内容・文法・構成は次の項目で確認しましょう。','ws-notice');
       main.append(notice);
       if(response){audioTools(main,response,true);const controls=el('div',undefined,'ws-actions');
         controls.append(btn('英文をコピー',async()=>{try{await navigator.clipboard.writeText(response);copyStatus.textContent='コピーしました。';}catch(_){copyStatus.textContent='コピーに失敗しました。英文を選択してコピーしてください。';}}),btn('テキストを保存',()=>{const url=URL.createObjectURL(new Blob([response],{type:'text/plain;charset=utf-8'}));const a=el('a');a.href=url;a.download='picscribe-'+lesson.id+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}));
@@ -129,20 +138,30 @@
       }
       const list=el('div',undefined,'ws-checklist');list.append(el('strong','Self-check'));
       lesson.review.forEach((q,i)=>{const label=el('label'),cb=el('input');cb.type='checkbox';cb.checked=draft.checks[i];cb.addEventListener('change',()=>{draft.checks[i]=cb.checked;});label.append(cb,el('span',q));list.append(label);});main.append(list);
-      if(!reviewModel)main.append(btn('モデル解答と比較',()=>{reviewModel=true;renderStage();}));
-      else{main.append(btn('モデル解答を閉じる',()=>{reviewModel=false;renderStage();}));lesson.parts.forEach((p,i)=>{const card=partCard(p,i);showModel(card,p);main.append(card);});}
+      if(!isNav&&!reviewModel)main.append(btn('モデル解答と比較',()=>{reviewModel=true;renderStage();}));
+      else if(!isNav){main.append(btn('モデル解答を閉じる',()=>{reviewModel=false;renderStage();}));lesson.parts.forEach((p,i)=>{const card=partCard(p,i);showModel(card,p);main.append(card);});}
     }
-    $('ws-prev').disabled=stage==='learn';$('ws-next').textContent=stage==='review'?'次の問題 →':'次へ →';
-    $('ws-next').disabled=stage==='review'&&lessons.indexOf(lesson)===lessons.length-1;
+    $('ws-prev').disabled=stage===(isNav?'write':'learn');$('ws-prev').textContent=isNav?'← 書く':'← 戻る';
+    $('ws-next').textContent=isNav?(stage==='review'?'次のお題 →':'音読・振り返り →'):(stage==='review'?'次の問題 →':'次へ →');
+    $('ws-next').disabled=stage==='review'&&(lessons.indexOf(lesson)===lessons.length-1||lessons[lessons.indexOf(lesson)+1]?.group==='navigator'&&!isNav);
     countUpdate();
     if(focus){$('ws-stage-title').setAttribute('tabindex','-1');$('ws-stage-title').focus({preventScroll:true});}
   }
   function selectLesson(l){
-    stopSpeech();lesson=l;draft=load(l);stage='learn';hiddenCopy=false;reviewModel=false;
+    stopSpeech();lesson=l;draft=load(l);stage=l.group==='navigator'?'write':'learn';hiddenCopy=false;reviewModel=false;
+    $('writing-studio').classList.toggle('ws-navigator',l.group==='navigator');
+    document.querySelectorAll('[data-ws-step]').forEach((b,i)=>{b.hidden=l.group==='navigator'&&i<2;b.querySelector('b').textContent=String(l.group==='navigator'&&i>=2?i-1:i+1);});
+    $('ws-structure-list').parentElement.hidden=l.group==='navigator';
     $('ws-lesson-select').value=l.id;$('ws-level').textContent=l.level;$('ws-title').textContent=l.title;
     const prompt=$('ws-prompt');prompt.replaceChildren();
     if(l.focus&&l.prompt.includes(l.focus)){const i=l.prompt.indexOf(l.focus);prompt.append(document.createTextNode('Hi!\n'+l.prompt.slice(0,i)),el('u',l.focus),document.createTextNode(l.prompt.slice(i+l.focus.length)));}
     else prompt.textContent=l.group==='email'?'Hi!\n'+l.prompt:l.prompt;
+    if(l.id==='nav-custom'){
+      const custom=el('input');custom.type='text';custom.maxLength=250;custom.value=draft.customTopic;custom.placeholder='例：学校行事、将来の夢';custom.setAttribute('aria-label','自分のお題');custom.className='wn-custom-topic';
+      custom.addEventListener('input',()=>{draft.customTopic=custom.value;});
+      custom.addEventListener('change',()=>{if(stage==='write')document.querySelector('.wn-work')?.dispatchEvent(new CustomEvent('wn-topic',{detail:draft.customTopic}));});
+      prompt.append(custom);
+    }
     $('ws-format').textContent=l.format;
     $('ws-questions').replaceChildren(...(l.questions||[]).map(q=>el('li',q)));$('ws-questions').hidden=!l.questions;
     const photo=$('ws-photo');photo.hidden=!l.image;if(l.image){photo.src=l.image;photo.alt=l.title;}else photo.removeAttribute('src');
@@ -162,9 +181,9 @@
   $('ws-lesson-select').addEventListener('change',e=>{const l=lessons.find(x=>x.id===e.target.value);if(l){selectLesson(l);window.scrollTo(0,0);}});
   document.querySelectorAll('[data-ws-step]').forEach(b=>b.addEventListener('click',()=>{stage=b.dataset.wsStep;renderStage(true);}));
   $('ws-home-btn').addEventListener('click',()=>{stopSpeech();$('writing-studio').classList.add('hidden');showSelectionScreen();window.scrollTo(0,0);});
-  $('ws-prev').addEventListener('click',()=>{const i=stages.indexOf(stage);if(i>0){stage=stages[i-1];renderStage(true);}});
+  $('ws-prev').addEventListener('click',()=>{const i=stages.indexOf(stage);if(lesson.group==='navigator'){if(stage==='review'){stage='write';renderStage(true);}return;}if(i>0){stage=stages[i-1];renderStage(true);}});
   $('ws-next').addEventListener('click',()=>{const i=stages.indexOf(stage);if(i<3){stage=stages[i+1];renderStage(true);}else{const l=lessons[lessons.indexOf(lesson)+1];if(l)selectLesson(l);}window.scrollTo(0,0);});
   $('ws-save').addEventListener('click',()=>{try{localStorage.setItem(storageKey+lesson.id,JSON.stringify(draft));$('ws-save-status').textContent='この端末に保存しました。共有端末では授業後に消去してください。';}catch(_){$('ws-save-status').textContent='保存できませんでした。英文は振り返り画面からテキスト保存できます。';}});
-  $('ws-clear').addEventListener('click',()=>{if(!confirm('この問題の入力と保存済み下書きを消去しますか？'))return;try{localStorage.removeItem(storageKey+lesson.id);}catch(_){$('ws-save-status').textContent='保存済みデータを消去できませんでした。';return;}draft=fresh(lesson);cache.set(lesson.id,draft);renderStage();$('ws-save-status').textContent='消去しました。';});
+  $('ws-clear').addEventListener('click',()=>{if(!confirm('この問題の入力と保存済み下書きを消去しますか？'))return;try{localStorage.removeItem(storageKey+lesson.id);}catch(_){$('ws-save-status').textContent='保存済みデータを消去できませんでした。';return;}draft=fresh(lesson);cache.set(lesson.id,draft);const custom=document.querySelector('.wn-custom-topic');if(custom)custom.value='';renderStage();$('ws-save-status').textContent='消去しました。';});
   window.addEventListener('pagehide',stopSpeech);
 })();

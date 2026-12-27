@@ -48,3 +48,12 @@ CHROMIUM_PATH=/path/to/chromium node tests/run-tests.cjs
 - Existing JMdict-derived dictionary data is retained; see existing data provenance.
 - Canvas Confetti 1.6.0 is vendored with its ISC license (`js/vendor/licenses/canvas-confetti.txt`).
 - CMU pronunciation data license is included under `js/vendor/licenses/CMUDICT.txt`.
+
+### Writing Navigator
+The free-writing track uses a local, original English expression bank in `js/navigator/`.
+- `topics.js`: 23 topics, 195 idea entries, 1,170 actual levelled sentence examples (222 for digital/print books). A1–C1 suggestions are approximate learning levels, not certified CEFR assessments.
+- `language.js`: 100 functional sentence frames, 57 rephrasing groups (354 alternatives), 114 vocabulary entries (534 synonym/antonym links), and 102 usage suggestions.
+- `coach.js`: optional local lookup by selected text, topic, level, keyword, or draft phrase match. A partially selected draft is only replaced when it exactly matches the source expression; otherwise the candidate is inserted at the caret. Suggestions are examples, not automatic grammar grading or context-aware AI. Custom topics may use a related predefined theme and general expression bank.
+- Student text is not sent to an external language model or server by the Navigator. Existing local-save and CoPeak rhythm review remain available.
+
+Run `CHROMIUM_PATH=/path/to/chromium node tests/run-tests.cjs` with Playwright and a Chromium binary. The tests verify lesson and Navigator data, local search, safe text handling, writing, persistence, audio rhythm visualization, and mobile overflow.
