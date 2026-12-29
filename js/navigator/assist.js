@@ -92,15 +92,33 @@ const groups=[
  ['影響|影響する|influence',['influence','影響・影響を与える','influence our choices'],['effect','結果としての影響','have an effect on'],['impact','大きな影響','have a positive impact on'],['affect','影響する（動詞）','affect our health']],
  ['機会|チャンス|opportunity',['opportunity','良い機会','an opportunity to learn'],['chance','機会・可能性','a chance to try'],['occasion','特定の機会・行事','on a special occasion'],['possibility','可能性','explore new possibilities']]
 ].map(([keys,...items])=>({keys:keys.split('|'),items:items.map(([word,meaning,example])=>({word,meaning,example}))}));
+const filler=/^(?:(?:えーっとですね|えっとですね|えーっとね|えっとね|えーっと|ええっと|ええと|えっと|えーと|あのね|あのー|あの|うーん|うんと|そうですね|なんか|すみません|ちょっと|じゃあ|では|次は|それから|あと|例えば|たとえば|そうだ|もう一つ)[、,\s]*)+/;
 function cleanQuery(input){
  let q=String(input||'').normalize('NFKC').trim().replace(/[。？！?!、,]+$/g,'').trim();
- q=q.replace(/^(?:(?:えーっと|えっと|えーと|あの|うーん|すみません)[、,\s]*)+/,'');
- q=q.replace(/^(?:英語で[、,\s]*)/,'');
- q=q.replace(/(?:って|とは|は|を)?\s*(?:何|なん)だったっけ$/,'');
- q=q.replace(/(?:って|とは|は|を)?\s*(?:英語で)?\s*(?:何|なん)(?:て|って|と)?\s*(?:言う|いう|言います|いいます|表現する|書く|かく)?(?:んだっけ|んでしたっけ|の|ですか|だっけ|でしたっけ|ますか|かな)?$/,'');
- q=q.replace(/(?:の)?(?:英語|英単語)(?:を)?(?:教えて(?:ください)?|知りたい)?$/,'').replace(/(?:って|とは|を|は)?(?:どういう意味|どう言う|どういう(?:英語|表現)|教えて(?:ください)?)(?:ですか|なの)?$/,'');
- q=q.replace(/(?:って|とは)\s*$/,'').trim();
+ q=q.replace(filler,'').replace(/(?:って|とは|は|を)[、,]+\s*(?=英語|英単語|何|なん|どう)/g,m=>m.replace(/[、,\s]/g,'')).replace(/^(?:英語(?:では?|だと|にすると)|英単語で)[、,\s]*/,'').replace(filler,'');
+ // Explicitly quoted terms and common natural Japanese question frames.
+ const quoted=q.match(/[「『"“]([^」』"”]{1,64})[」』"”]/);
+ if(quoted&&/(?:英語|英単語|意味|言う|いう|表現|教えて|何|なん)/.test(q))q=quoted[1];
+ else {
+  const beforeEnglish=q.match(/^(.+?)(?:って|とは|は|を|という(?:言葉|ことば|単語)(?:は|を)?)?\s*(?:英語(?:では?|だと|にすると|の(?:単語|表現))|英単語(?:で)?)(?:.*)$/);
+  if(beforeEnglish)q=beforeEnglish[1];
+  else {
+   const suffix=/(?:って|とは|は|を|という(?:言葉|ことば|単語)(?:は|を)?)?\s*(?:(?:何|なん)(?:(?:て|って|と)\s*(?:言う|いう|言います|いいます|言えば|いえば|言ったら|いったら|言ったらいい|いったらいい|表現する|書く|かく|呼ぶ|よぶ)(?:んだっけ|んでしたっけ|んですか|の|ですか|だっけ|でしたっけ|ますか|かな|いい|いいの|いいですか|いいんだっけ|いんだっけ)?|だったっけな|だっけな|だったっけ|だっけ|でしたっけ|ですか|なの|かな)|どう(?:いう|言う|書く|表現すれば|言えばいい|言えば|いえば|言うんだっけ)(?:の|んだっけ|ですか|かな)?|どんな(?:単語|表現)(?:だっけ|ですか)?|教えて(?:ください)?|意味を教えて(?:ください)?)(?:[、,\s]*(?:教えて(?:ください)?|お願い(?:します)?))?$/;
+   q=q.replace(suffix,'');
+  }
+ }
+ q=q.replace(/(?:の)?(?:英語|英単語)(?:を)?(?:教えて(?:ください)?|知りたい)?$/,'')
+  .replace(/[、,\s]+$/,'').replace(/(?:っていう(?:の|言葉|ことば|単語)|という(?:言葉|ことば|単語|職業)|のこと|って|とは)\s*$/,'').trim().replace(filler,'');
+ if(/(?:英語|英単語|何て|なんて|だっけ|教えて)/.test(String(input))&&q.length>10){const tail=q.match(/(?:んだけど|けれど|けど|ですが|なので|、)\s*([^、。]{1,24})$/);if(tail)q=tail[1].trim();}
+ // If a speech recognizer returns only conversational filler, don't perform a dictionary lookup.
+ if(!q||/^(?:えー+|あー+|うー+|んー+|はい|そう|なるほど|ありがとう(?:ございます)?|わかりました|分かりました|お願いします|英語|英単語|なんだっけ|何だっけ|なんていう|何て言う)$/i.test(q))return '';
  return q.slice(0,64);
+}
+function extractQueries(input){
+ const speech=String(input||'').normalize('NFKC').slice(0,500).replace(/(だっけ|だったっけ|でしたっけ|ですか|言うの|いうの|教えて)[、,]+(?=.+(?:英語|英単語|何|なん|教えて))/g,'$1。');
+ // Keep compound expressions intact; split at clear sentence/question boundaries.
+ const pieces=speech.split(/[。！？!?\n]+|(?:[、,]\s*(?=次は|あと|それから|じゃあ))/);
+ return [...new Set(pieces.map(cleanQuery).filter(Boolean))].slice(0,6);
 }
 function lookup(input){
  const q=cleanQuery(input).toLowerCase();if(!q)return [];
@@ -109,5 +127,5 @@ function lookup(input){
  const exact=vocab.filter(v=>v.word.toLowerCase()===q||v.meaning===q);
  return exact.flatMap(v=>[{word:v.word,meaning:v.meaning},...v.synonyms.map(word=>({word,meaning:'関連語（意味・使い方を確認）'}))]).slice(0,12);
 }
-root.PicScribeAssist={findIssues,cleanQuery,lookup};
+root.PicScribeAssist={findIssues,cleanQuery,extractQueries,lookup};
 })(typeof window!=='undefined'?window:globalThis);

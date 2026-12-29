@@ -23,6 +23,11 @@ assert.equal(global.PicScribeNavigator.hasPhrase('It is a bookshop.', 'book'),fa
 const assist=global.PicScribeAssist;
 assert.equal(assist.cleanQuery('えっと、歌手って何て言うんだっけ？'),'歌手');
 assert.equal(assist.cleanQuery('環境って何だったっけ？'),'環境');
+for(const example of ['歌手って英語でなんだっけ','えっと歌手って英語ではなんて言うんだっけ','じゃあ、「歌手」の英語を教えて','英語で歌手って何て言うの','歌手って何て言ったらいいんだっけ'])assert.equal(assist.cleanQuery(example),'歌手',example);
+assert.equal(assist.cleanQuery('環境を守るって英語でどう言えばいい？'),'環境を守る');
+assert.deepEqual(assist.extractQueries('歌手って英語でなんだっけ。あと、環境って英語で何だっけ'),['歌手','環境']);
+assert.deepEqual(assist.extractQueries('えっと、'),[]);
+assert.equal(assist.cleanQuery('こんにちは'),'こんにちは');
 assert.equal(assist.lookup('歌手').length,6);
 assert(assist.lookup('環境').some(x=>x.word==='circumstances'));
 assert.deepEqual(assist.findIssues('My dream is to become a musician. One reason si that').map(x=>[x.original,x.replacement]),[['si','is']]);
@@ -83,7 +88,7 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     }
     const f=resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname));
     if(!f.startsWith(root+'/')||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.statusCode=404;return res.end();}
-    res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'})[extname(f)]||'application/octet-stream');
+    res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.woff2':'font/woff2'})[extname(f)]||'application/octet-stream');
     fs.createReadStream(f).pipe(res);
   });
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
@@ -93,8 +98,9 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     const page=await browser.newPage({viewport:{width:1440,height:900}});
     await page.addInitScript(()=>{
       class MockSpeech {
-        start(){window.voiceTestLang=this.lang;setTimeout(()=>{this.onresult({resultIndex:0,results:[Object.assign([{transcript:'えっと、歌手って何て言うんだっけ？'}],{isFinal:true})]});this.onend();},40);}
-        stop(){this.onend();} abort(){this.onend?.();}
+        start(){window.voiceTestLang=this.lang;window.voiceContinuous=this.continuous;window.voiceStarts=(window.voiceStarts||0)+1;window.voiceRec=this;this.results=[];this.onstart?.();}
+        emit(transcript,final=true){let i=this.results.length;const result=Object.assign([{transcript}],{isFinal:final});this.onresult({resultIndex:i,results:[...this.results,result]});if(final)this.results.push(result);}
+        stop(){this.onend?.();} abort(){window.voiceAborts=(window.voiceAborts||0)+1;this.onend?.();}
       }
       window.SpeechRecognition=MockSpeech;
     });
@@ -121,6 +127,23 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     assert(await liveEditor.isVisible());
     assert.equal(await page.locator('.ws-prompt-col').isVisible(),false);
     assert((await titleInput.boundingBox()).y < (await liveEditor.boundingBox()).y);
+    await page.setViewportSize({width:1920,height:1080});
+    await page.evaluate(()=>document.fonts.ready);
+    assert(await page.evaluate(()=>document.querySelector('#app-wrapper').getBoundingClientRect().width>1850),'workspace uses full PC width');
+    assert.match(await liveEditor.evaluate(e=>getComputedStyle(e).fontFamily),/PicScribe UD/);
+    assert.equal(await liveEditor.evaluate(e=>getComputedStyle(e).fontSize),'20px');
+    const loaded=await page.evaluate(async()=>{const f=await document.fonts.load('700 20px "PicScribe UD"','日本語 Writing');return f.length;});assert(loaded>=2,'self-hosted Japanese and Latin UD fonts loaded');
+    const splitter=page.getByRole('separator',{name:'ノートとナビゲーターの幅を調整'});
+    assert(await splitter.isVisible());
+    const pre=await page.locator('.wn-editor').boundingBox(),bar=await splitter.boundingBox();
+    await page.mouse.move(bar.x+bar.width/2,bar.y+bar.height/2);await page.mouse.down();await page.mouse.move(bar.x-210,bar.y+bar.height/2,{steps:6});await page.mouse.up();
+    assert((await page.locator('.wn-editor').boundingBox()).width<pre.width-150,'drag resizes editor');
+    assert(await page.evaluate(()=>+localStorage.getItem('picscribe:notebook-split-v1')<57));
+    await splitter.focus();const keyboardWidth=(await page.locator('.wn-editor').boundingBox()).width;
+    await splitter.press('ArrowRight');assert((await page.locator('.wn-editor').boundingBox()).width>keyboardWidth+30);
+    await splitter.dblclick();assert(Math.abs((await page.locator('.wn-editor').boundingBox()).width-pre.width)<8);
+    await page.screenshot({path:'/tmp/picscribe-wide.png'});
+    await page.setViewportSize({width:1440,height:900});
     await titleInput.fill('My Future Dream');
     assert.match(await page.locator('.wn-context-status').innerText(),/将来の夢/);
     assert.match(await page.locator('.wn-live-suggestions').innerText(),/My dream is/);
@@ -187,13 +210,34 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     const request=await reqPromise;assert.equal(new URL(request.url()).searchParams.get('q'),'図書館');
     await page.getByRole('button',{name:'library を挿入',exact:true}).waitFor();
     await page.locator('.wn-ask-close').click();
-    // Simulate a speech-recognition event. No real microphone or external audio is used in CI.
+    // A continuous microphone session processes successive final utterances and restarts on a normal end.
     page.once('dialog',dialog=>dialog.accept());
     await page.locator('.wn-ask-mic').click();
+    assert.equal(await page.evaluate(()=>window.voiceContinuous),true);
+    assert.equal(await page.locator('.wn-ask-mic').getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>window.voiceRec.emit('えっと、歌手って英語でなんだっけ？'));
     await page.getByRole('button',{name:'musician を挿入',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>window.voiceTestLang),'ja-JP');
     assert.match(await page.locator('.wn-ask-results').innerText(),/singer.*musician/s);
+    assert.equal(await page.locator('.wn-ask-input').inputValue(),'歌手');
+    assert.equal(await page.locator('.wn-ask-list').evaluate(x=>getComputedStyle(x.querySelector('strong')).fontSize),'20px');
+    assert(await page.locator('.wn-ask-list').evaluate(x=>x.clientHeight>=160),'search result list must have usable height');
     await page.screenshot({path:'/tmp/picscribe-voice-help.png'});
+    await page.evaluate(()=>window.voiceRec.emit('英語で環境って何て言うの？'));
+    assert.equal(await page.locator('.wn-ask-input').inputValue(),'環境');
+    assert.match(await page.locator('.wn-ask-results').innerText(),/environment.*conditions.*circumstances/s);
+    assert(await page.locator('.wn-recent-chip').filter({hasText:'歌手'}).isVisible());
+    await page.locator('.wn-recent-chip').filter({hasText:'歌手'}).click();
+    assert.match(await page.locator('.wn-ask-results').innerText(),/singer/);
+    await page.evaluate(()=>window.voiceRec.onend());
+    await page.waitForFunction(()=>window.voiceStarts>=2);
+    assert.equal(await page.locator('.wn-ask-mic').getAttribute('aria-pressed'),'true');
+    await page.evaluate(()=>window.voiceRec.emit('図書館って英語だと何ですか'));
+    await page.getByRole('button',{name:'library を挿入',exact:true}).waitFor();
+    await page.locator('.wn-ask-mic').click();
+    assert.equal(await page.locator('.wn-ask-mic').getAttribute('aria-pressed'),'false');
+    const voiceStarts=await page.evaluate(()=>window.voiceStarts);await page.waitForTimeout(650);
+    assert.equal(await page.evaluate(()=>window.voiceStarts),voiceStarts,'stopped microphone must not restart');
     await page.locator('.wn-ask-close').click();
     await liveEditor.fill('My dream is to become a musician. One reason si that');
     await page.screenshot({path:'/tmp/picscribe-typo-help.png'});
@@ -205,7 +249,9 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     await titleInput.fill('<img src=x onerror=window.pwned=1>');
     assert.equal(await page.locator('.wn-panel img').count(),0);
     assert.equal(await page.evaluate(()=>window.pwned),undefined);
+    await page.locator('.wn-ask-mic').click();
     await page.locator('#ws-home-btn').click();
+    assert.equal(await page.locator('.wn-ask-mic').getAttribute('aria-pressed'),'false');
     assert.equal(await page.locator('#journey-count').textContent(),'0');
     await page.locator('#journey-daily-start').click();
     assert(await page.locator('#writing-studio').isVisible());
@@ -370,6 +416,7 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     await mobile.locator('#ws-custom-topic').fill('My Future Dream');
     await mobile.locator('.wn-lined-paper').fill('I want to become a doctor.');
     assert.match(await mobile.locator('.wn-live-stage').innerText(),/理由/);
+    assert(!await mobile.locator('.wn-splitter').isVisible());
     assert(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'live mobile horizontal overflow');
     await mobile.screenshot({path:'/tmp/picscribe-live-dream-mobile.png',fullPage:true});
     assert.deepEqual(errors,[]);
