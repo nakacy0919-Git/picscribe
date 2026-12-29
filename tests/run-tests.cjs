@@ -7,7 +7,7 @@ const root=resolve(__dirname,'..');
 require('../js/photo-lessons.js');
 require('../js/writing-lessons.js');
 const lessons=global.PicScribeLessons;
-require('../js/navigator/topics.js');require('../js/navigator/language.js');require('../js/navigator/live.js');require('../js/navigator/coach.js');
+require('../js/navigator/topics.js');require('../js/navigator/language.js');require('../js/navigator/live.js');require('../js/navigator/assist.js');require('../js/navigator/coach.js');
 const topics=global.PicScribeNavigatorTopics,lang=global.PicScribeNavigatorLanguage;
 assert(topics.length>=26);assert(topics.find(t=>t.id==='books').ideas.length*6>=200);
 const sentences=topics.flatMap(t=>t.ideas.flatMap(i=>i.variants.map(v=>v.text)));
@@ -20,6 +20,14 @@ assert.equal(global.PicScribeNavigator.hasPhrase('It is good.', 'good'),true);
 assert.equal(global.PicScribeNavigator.hasPhrase('It is a bookshop.', 'book'),false);
 
 // Live guidance follows the title, cursor and current clause, not a fixed model answer.
+const assist=global.PicScribeAssist;
+assert.equal(assist.cleanQuery('えっと、歌手って何て言うんだっけ？'),'歌手');
+assert.equal(assist.cleanQuery('環境って何だったっけ？'),'環境');
+assert.equal(assist.lookup('歌手').length,6);
+assert(assist.lookup('環境').some(x=>x.word==='circumstances'));
+assert.deepEqual(assist.findIssues('My dream is to become a musician. One reason si that').map(x=>[x.original,x.replacement]),[['si','is']]);
+assert.equal(assist.findIssues('I want to become a doc').length,0);
+assert.equal(assist.findIssues('I want to become a musican.')[0].replacement,'musician');
 const live=global.PicScribeLive;
 const dream=(value,extra={})=>live.predict({title:'My Future Dream',text:value,...extra});
 assert.equal(dream('').topicId,'future-goals');
@@ -64,6 +72,8 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   assert.equal(fake('GET','').code,200);
   assert(fake('GET','coffee').body.length<=10);
   assert(fake('GET','coffee').body.length>0);
+  assert.equal(fake('GET','図書館').body[0].word,'library');
+  assert(fake('GET','努力').body[0].alternatives.includes('hard work'));
   const cfg=require('../vercel.json');
   const server=http.createServer((req,res)=>{
     const url=new URL(req.url,'http://localhost');
@@ -81,6 +91,13 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
   try{
     const url='http://127.0.0.1:'+server.address().port;
     const page=await browser.newPage({viewport:{width:1440,height:900}});
+    await page.addInitScript(()=>{
+      class MockSpeech {
+        start(){window.voiceTestLang=this.lang;setTimeout(()=>{this.onresult({resultIndex:0,results:[Object.assign([{transcript:'えっと、歌手って何て言うんだっけ？'}],{isFinal:true})]});this.onend();},40);}
+        stop(){this.onend();} abort(){this.onend?.();}
+      }
+      window.SpeechRecognition=MockSpeech;
+    });
     const errors=[];page.on('pageerror',e=>errors.push(e.message));page.on('console',m=>{if(m.type()==='error'&&m.text().includes('Content Security Policy'))errors.push(m.text());});
     await page.goto(url);await page.locator('#splash-screen').waitFor({state:'detached'});
     await page.screenshot({path:'/tmp/picscribe-home.png',fullPage:true});
@@ -143,6 +160,43 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     assert(await page.locator('.wn-live-off').isVisible());
     assert(!await page.locator('.wn-quick').isVisible());
     await page.getByRole('checkbox',{name:'リアルタイム提案'}).check();
+    // User's reported typo: live notice is before the writing line and stays active in a manual tab.
+    await liveEditor.fill('My dream is to become a musician. One reason si that');
+    await page.locator('[data-wn-tool="ideas"]').click();
+    assert(await page.locator('.wn-issue-strip').isVisible());
+    assert((await page.locator('.wn-issue-strip').boundingBox()).y < (await liveEditor.boundingBox()).y);
+    assert.match(await page.locator('.wn-issue-strip').innerText(),/si.*is/s);
+    await page.getByRole('button',{name:'si を is に修正'}).click();
+    assert.equal(await liveEditor.inputValue(),'My dream is to become a musician. One reason is that');
+    assert(!await page.locator('.wn-issue-strip').isVisible());
+    assert(await page.locator('.wn-live-dock').isVisible());
+    await page.locator('[data-wn-tool="live"]').click();
+    await liveEditor.press('End');await liveEditor.press('Space');
+    const more=page.locator('.wn-live-more');assert(await more.isVisible());await more.click();
+    assert(await page.locator('.wn-live-suggestions .wn-live-candidate').count()>=8);
+    await more.click();
+    // Contextual Japanese lookup stays local and returns differentiated alternatives.
+    await page.locator('.wn-ask-input').fill('環境って何だったっけ？');
+    await page.locator('.wn-ask-search').click();
+    assert.match(await page.locator('.wn-ask-results').innerText(),/environment.*conditions.*circumstances/s);
+    await page.locator('.wn-ask-close').click();
+    // Dictionary fallback sends only the explicit term and not the student's draft.
+    await page.locator('.wn-ask-input').fill('図書館');
+    const reqPromise=page.waitForRequest(r=>r.url().includes('/api/search?'));
+    await page.locator('.wn-ask-search').click();
+    const request=await reqPromise;assert.equal(new URL(request.url()).searchParams.get('q'),'図書館');
+    await page.getByRole('button',{name:'library を挿入',exact:true}).waitFor();
+    await page.locator('.wn-ask-close').click();
+    // Simulate a speech-recognition event. No real microphone or external audio is used in CI.
+    page.once('dialog',dialog=>dialog.accept());
+    await page.locator('.wn-ask-mic').click();
+    await page.getByRole('button',{name:'musician を挿入',exact:true}).waitFor();
+    assert.equal(await page.evaluate(()=>window.voiceTestLang),'ja-JP');
+    assert.match(await page.locator('.wn-ask-results').innerText(),/singer.*musician/s);
+    await page.screenshot({path:'/tmp/picscribe-voice-help.png'});
+    await page.locator('.wn-ask-close').click();
+    await liveEditor.fill('My dream is to become a musician. One reason si that');
+    await page.screenshot({path:'/tmp/picscribe-typo-help.png'});
     await titleInput.fill('Digital books or paper books?');
     await liveEditor.fill('I prefer paper books.');
     assert.match(await page.locator('.wn-context-status').innerText(),/電子書籍と紙の本/);

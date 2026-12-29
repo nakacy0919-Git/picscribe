@@ -18,22 +18,86 @@ const select=(label,options,value,fn)=>{const wrap=text('label',undefined,'wn-la
 const tools=[['live','ライブ','入力に合わせて'],['ideas','アイデア','何を書く？'],['frames','表現の型','どう組み立てる？'],['rephrase','言い換え','別の言い方'],['words','類義語・対義語','語彙を広げる'],['natural','自然な英語','表現を見直す']];
 function mount({host,editors,topicId,context,title='',custom=false,liveDefault=false,level='A2',onLevel=()=>{}}){
  if(!editors.length)return;
- const engine=root.PicScribeLive;
+ const engine=root.PicScribeLive, assist=root.PicScribeAssist;
  let active=editors[0],start=active.selectionStart,end=active.selectionEnd,tool=liveDefault?'live':'',currentTopic=topicId||engine.identify(title||context,'')?.id||'',scope='all',levelFilter=levels.includes(level)?level:'A2',query='',category='all',limit=8,scan=false;
- let currentTitle=title||'',liveEnabled=true,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,toolNotice='';
+ let currentTitle=title||'',liveEnabled=true,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,liveMore=false,issueMore=false;
  const allDraft=()=>editors.map(e=>e.value).join('\n');
  const compute=()=>engine.predict({title:currentTitle,topicId:custom?'':topicId,context:custom?'':context,text:allDraft(),before:active.value.slice(0,start),after:active.value.slice(end),selected:active.value.slice(start,end),level:levelFilter==='all'?level:levelFilter});
  const remember=e=>{active=e;start=e.selectionStart;end=e.selectionEnd;};
  const area=text('section',undefined,'wn-panel');area.setAttribute('aria-label','Writing Navigator');
  const header=text('div',undefined,'wn-head');const label=text('div');label.append(text('h3','Writing Navigator'),text('p','書く内容に合わせて、今使える表現を提案します。'));header.append(label);
- const toggle=text('label',undefined,'wn-live-switch');const check=text('input');check.type='checkbox';check.checked=true;check.setAttribute('aria-label','リアルタイム提案');toggle.append(check,text('span','LIVE'));header.append(toggle);area.append(header);
+ const toggle=text('label',undefined,'wn-live-switch');const check=text('input');check.type='checkbox';check.checked=true;check.setAttribute('aria-label','リアルタイム提案');check.title='ライブ候補と入力チェックを切り替える';toggle.append(check,text('span','LIVE'));header.append(toggle);area.append(header);
  const contextBox=text('div',undefined,'wn-context-status');area.append(contextBox);
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
- const quick=text('div',undefined,'wn-quick');quick.hidden=true;host.querySelector('.wn-editor')?.append(quick);
+ const quick=text('div',undefined,'wn-quick');quick.hidden=true;
+ const editorBox=host.querySelector('.wn-editor');
+ if(liveDefault)editorBox?.insertBefore(quick,editors[0]);else editorBox?.append(quick);
+ const notice=text('div',undefined,'wn-issue-strip');notice.hidden=true;
+ if(liveDefault)editorBox?.insertBefore(notice,quick);else editorBox?.append(notice);
+ const ask=text('section',undefined,'wn-ask');ask.setAttribute('aria-label','ことばを尋ねる');
+ const askLabel=text('label','ことばを尋ねる','wn-ask-label');const askInput=text('input',undefined,'wn-ask-input');askInput.type='search';askInput.maxLength=100;askInput.placeholder='例：歌手って英語で？';askLabel.append(askInput);
+ const askRow=text('form',undefined,'wn-ask-row');const searchBtn=button('検索',()=>lookupWord(),'wn-ask-search');
+ searchBtn.type='submit';searchBtn.addEventListener('click',ev=>ev.preventDefault());
+ const mic=button('音声',()=>startSpeech(),'wn-ask-mic');mic.setAttribute('aria-label','日本語で音声検索');mic.setAttribute('aria-pressed','false');mic.title='日本語でことばを尋ねる（端末・ブラウザの音声認識を利用）';
+ const micIcon=document.createElementNS('http://www.w3.org/2000/svg','svg');micIcon.setAttribute('viewBox','0 0 24 24');micIcon.setAttribute('aria-hidden','true');for(const d of ['M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3Z','M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6']){const path=document.createElementNS('http://www.w3.org/2000/svg','path');path.setAttribute('d',d);micIcon.append(path);}mic.prepend(micIcon);
+ askRow.append(askLabel,searchBtn,mic);askRow.addEventListener('submit',ev=>{ev.preventDefault();lookupWord();});
+ const askMessage=text('div','','wn-ask-message');askMessage.setAttribute('role','status');const askResults=text('div',undefined,'wn-ask-results');askResults.hidden=true;
+ ask.append(askRow,askMessage,askResults);area.append(ask);
+ const liveDock=text('div',undefined,'wn-live-dock');
+ let askSeq=0,askAbort=null,recognition=null,voiceConsent=false;
+ function showWords(q,items,waiting=false){
+  askResults.replaceChildren();askResults.hidden=false;area.scrollTop=0;
+  const top=text('div',undefined,'wn-ask-result-head');top.append(text('strong',q+' の候補'),button('閉じる',()=>{askSeq++;askAbort?.abort();askResults.hidden=true;askMessage.textContent='';area.scrollTop=0;},'wn-ask-close'));askResults.append(top);
+  if(waiting&&!items.length)askResults.append(text('p','辞書から検索中…','wn-ask-message'));
+  if(!waiting&&!items.length)askResults.append(text('p','候補が見つかりません。短い単語や別の言い方で探してみましょう。','wn-ask-message'));
+  const list=text('div',undefined,'wn-ask-list');
+  for(const item of items.slice(0,24)){
+   const row=text('div',undefined,'wn-word-choice');const details=text('div');const word=text('strong',item.word);word.lang='en';details.append(word,text('small',item.meaning));if(item.example){const ex=text('small',item.example,'wn-word-example');ex.lang='en';details.append(ex);}
+   row.append(details,button('＋',()=>{insert(item.word);},'wn-word-insert'));row.lastChild.setAttribute('aria-label',item.word+' を挿入');list.append(row);
+  }
+  askResults.append(list);
+ }
+ async function lookupWord(){
+  const q=assist.cleanQuery(askInput.value);if(!q){askMessage.textContent='日本語または英語の単語を入力してください。';return;}
+  askInput.value=q;const id=++askSeq;askAbort?.abort();askAbort=new AbortController();
+  const local=assist.lookup(q);askMessage.textContent=local.length?'意味に合うことばを選んでください。':'辞書で検索します（検索語のみ送信）';showWords(q,local,!local.length);
+  // Curated topic vocabulary is completely local. Only an explicitly requested dictionary term goes to our own read-only endpoint.
+  if(local.length>=5)return;
+  try{
+   const res=await fetch('/api/search?q='+encodeURIComponent(q),{signal:askAbort.signal,credentials:'same-origin',cache:'no-store'});
+   if(!res.ok)throw Error('lookup');
+   const rows=await res.json();if(id!==askSeq||!host.isConnected)return;
+   const found=new Set(local.map(x=>x.word.toLowerCase()));const all=local.slice();
+   for(const entry of Array.isArray(rows)?rows:[]){
+    for(const word of [entry.word,...(Array.isArray(entry.alternatives)?entry.alternatives:[])]){
+     if(typeof word!=='string'||!word.trim()||word.length>90||found.has(word.toLowerCase()))continue;
+     found.add(word.toLowerCase());all.push({word,meaning:String(entry.meaning||'辞書の候補：文脈に合わせて選択').slice(0,150)});
+    }
+   }
+   askMessage.textContent=all.length?'辞書の候補です。意味・品詞を確かめて使いましょう。':'';showWords(q,all);
+  }catch(e){if(id!==askSeq||e.name==='AbortError'||!host.isConnected)return;askMessage.textContent='辞書に接続できません。時間をおいて再検索してください。';showWords(q,local);}
+ }
+ function startSpeech(){
+  if(recognition){try{recognition.stop();}catch(e){}return;}
+  const Speech=root.SpeechRecognition||root.webkitSpeechRecognition;
+  if(!Speech){askMessage.textContent='このブラウザは音声認識に対応していません。日本語をキーボードで入力できます。';askInput.focus();return;}
+  if(!voiceConsent&&!root.confirm('音声検索では端末・ブラウザの音声認識サービスを利用します。音声がそのサービスに送られることがあります。下書きは送信しません。音声検索を開始しますか？'))return;
+  voiceConsent=true;
+  let rec;try{rec=new Speech();rec.lang='ja-JP';rec.continuous=false;rec.interimResults=true;rec.maxAlternatives=1;recognition=rec;
+   mic.setAttribute('aria-pressed','true');askMessage.textContent='聞いています… 例：歌手って英語で何て言う？';
+   rec.onresult=ev=>{if(!host.isConnected){rec.abort();return;}let spoken='',final=false;for(let i=ev.resultIndex||0;i<ev.results.length;i++){spoken+=ev.results[i][0].transcript;final=ev.results[i].isFinal;}askInput.value=spoken.slice(0,100);if(final){lookupWord();}};
+   rec.onerror=ev=>{askMessage.textContent=ev.error==='not-allowed'?'マイクが許可されていません。文字検索も使えます。':'音声を認識できませんでした。もう一度試すか、文字で検索してください。';};
+   rec.onend=()=>{if(recognition===rec)recognition=null;mic.setAttribute('aria-pressed','false');if(askMessage.textContent.startsWith('聞いています'))askMessage.textContent='音声検索を終了しました。';};
+   rec.start();
+  }catch(e){recognition=null;mic.setAttribute('aria-pressed','false');askMessage.textContent='マイクを開始できませんでした。文字検索を使ってください。';}
+ }
+ // Stop recording as soon as the writing workspace is removed.
+ const observer=new MutationObserver(()=>{if(!host.isConnected){try{recognition?.abort();}catch(e){}askAbort?.abort();observer.disconnect();}});
+ observer.observe(document.body,{childList:true,subtree:true});
  let buttons={};
  tools.forEach(([id,name,desc])=>{const b=button('',()=>{tool=tool===id?'':id;query='';category='all';scope='all';limit=8;scan=false;update();},'wn-tool');b.dataset.wnTool=id;b.append(text('strong',name),text('small',desc));buttons[id]=b;tabs.append(b);});
- area.append(tabs,body,status);host.append(area);
+ area.append(tabs,liveDock,body,status);host.append(area);
  function insertLive(item,snapshot){
   if(item.insert===null||!liveEnabled)return;
   if(active!==snapshot.editor||active.value!==snapshot.value||start!==snapshot.start||end!==snapshot.end||start!==end){status.textContent='入力位置が変わりました。最新の候補を選んでください。';runLive(true);return;}
@@ -49,6 +113,22 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   if(item.insert===null){const hint=text('div',undefined,'wn-live-candidate wn-hint-only');hint.append(main);return hint;}
   const b=button('',()=>insertLive(item,snapshot),'wn-live-candidate');b.append(main,text('span','＋','wn-candidate-arrow'));b.setAttribute('aria-label',item.display.trimEnd()+' を続けて入力');return b;
  }
+ function applyIssue(issue,snapshot){
+  const ed=snapshot.editor;if(!host.isConnected||ed.value!==snapshot.value||ed.value.slice(issue.start,issue.end)!==issue.original){status.textContent='下書きが変更されました。最新の候補を確認してください。';runLive(true);return;}
+  const caret=active===ed?start:ed.selectionStart;
+  const pos=caret<=issue.start?caret:caret>=issue.end?caret+issue.replacement.length-issue.original.length:issue.start+issue.replacement.length;
+  ed.setRangeText(issue.replacement,issue.start,issue.end,'preserve');ed.setSelectionRange(pos,pos);remember(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});status.textContent='修正しました：'+issue.original+' → '+issue.replacement;
+ }
+ function renderIssues(){
+  notice.replaceChildren();const issues=liveEnabled?assist.findIssues(active.value,start):[];notice.hidden=!issues.length;
+  if(!issues.length)return;
+  const top=text('div',undefined,'wn-issue-header');top.append(text('strong','気づき · '+issues.length+' 件'),text('small','候補を確認して修正'));notice.append(top);
+  const snap={editor:active,value:active.value};
+  for(const issue of issues.slice(0,issueMore?12:2)){
+   const b=button('',()=>applyIssue(issue,snap),'wn-issue-fix');b.append(text('span',issue.original,'wn-issue-wrong'),text('span','→'),text('strong',issue.replacement),text('small',issue.note));b.setAttribute('aria-label',issue.original+' を '+issue.replacement+' に修正');notice.append(b);
+  }
+  if(issues.length>2)notice.append(button(issueMore?'候補を折りたたむ':'他 '+(issues.length-2)+' 件',()=>{issueMore=!issueMore;renderIssues();},'wn-issue-more'));
+ }
  function renderQuick(){
   quick.replaceChildren();const possible=prediction?.suggestions.filter(x=>x.insert!==null)||[];const specific=possible.find(x=>x.label.includes('関連する表現例'));const options=specific&&possible[0]!==specific?[possible[0],specific]:possible.slice(0,2);
   quick.hidden=!liveEnabled||!options.length||!liveDefault;
@@ -56,14 +136,21 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   const snap={editor:active,value:active.value,start,end};quick.append(text('span','次の表現','wn-quick-label'),...options.map(x=>liveCard(x,snap,true)));
  }
  function renderLiveView(){
-  if(tool!=='live'||!liveFrame)return;
+  if(!liveFrame)return;
   const old=liveFrame.querySelector('details');if(old)liveDetailsOpen=old.open;
   liveFrame.replaceChildren();
   if(!liveEnabled){liveFrame.append(text('p','ライブ提案はオフです。必要なときに右上のLIVEをオンにしてください。','wn-live-off'));return;}
   const p=prediction||compute();const snap={editor:active,value:active.value,start,end};
   const section=text('div',undefined,'wn-live-section-title');section.append(text('strong','いま書くヒント'),text('span',p.stageLabel,'wn-live-stage'));liveFrame.append(section,text('p',p.question,'wn-live-prompt'));
-  if(p.fragment)liveFrame.append(text('p','入力中：'+p.fragment,'wn-live-source'));
-  const choices=text('div',undefined,'wn-live-suggestions');p.suggestions.slice(0,4).forEach(x=>choices.append(liveCard(x,snap)));liveFrame.append(choices);
+  const issue=assist.findIssues(active.value,start)[0];if(issue)liveFrame.append(text('p','入力の気づき：'+issue.original+' → '+issue.replacement+'。ノート上の候補で直せます。','wn-live-issue-note'));
+  if(p.fragment&&tool==='live')liveFrame.append(text('p','入力中：'+p.fragment,'wn-live-source'));
+  const choices=text('div',undefined,'wn-live-suggestions');
+  const initial=tool==='live'?3:2;const ordered=p.suggestions.slice();
+  const relevant=ordered.findIndex(x=>x.label.includes('関連する表現例'));
+  if(relevant>=initial){const item=ordered.splice(relevant,1)[0];ordered.splice(initial-1,0,item);}
+  ordered.slice(0,liveMore?12:initial).forEach(x=>choices.append(liveCard(x,snap)));liveFrame.append(choices);
+  if(ordered.length>initial)liveFrame.append(button(liveMore?'候補を折りたたむ':'さらに候補を見る（'+(ordered.length-initial)+'）',()=>{liveMore=!liveMore;renderLiveView();},'wn-live-more'));
+  if(tool!=='live')return;
   if(p.matchedNatural.length||p.matchedRephrase.length||p.matchedVocab.length){
    const m=text('div',undefined,'wn-live-match');
    const n=p.matchedNatural[0],r=p.matchedRephrase[0],v=p.matchedVocab[0];
@@ -87,11 +174,11 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   contextBox.replaceChildren();
   if(liveEnabled){contextBox.append(text('span',undefined,'wn-live-dot'),document.createTextNode((prediction.contextual?'テーマ：'+prediction.topicLabel:currentTitle.trim()?'テーマ：'+currentTitle.trim().slice(0,55):'題名を入力して始めよう')+' · '+prediction.stageLabel));}
   else contextBox.textContent='ライブ提案はオフ';
-  renderQuick();renderLiveView();
+  renderIssues();renderQuick();renderLiveView();
  }
  function changed(){runLive();}
  editors.forEach(e=>{
-  e.addEventListener('input',ev=>{remember(e);if(!ev.isComposing){changed();if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
+  e.addEventListener('input',ev=>{remember(e);if(!ev.isComposing){changed();if(askResults.hidden)area.scrollTop=0;if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
   e.addEventListener('compositionend',()=>{remember(e);changed();});
   ['focus','click','select','keyup'].forEach(ev=>e.addEventListener(ev,()=>{remember(e);changed();}));
  });
@@ -118,12 +205,13 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  function update(){
   Object.entries(buttons).forEach(([id,b])=>b.setAttribute('aria-pressed',String(tool===id)));
   body.hidden=!tool;host.classList.toggle('wn-open',!!tool);body.replaceChildren();status.textContent='';
-  liveFrame=null;
+  liveDock.replaceChildren();liveFrame=text('div',undefined,'wn-live-view');liveDock.append(liveFrame);
+  liveMore=false;liveDock.classList.toggle('wn-dock-compact',tool!=='live');
   if(!tool){runLive(true);return;}
   if(tool==='live'){
    const levelControl=select('英語レベル',levels.map(v=>[v,levelNames[v]]),levelFilter==='all'?level:levelFilter,v=>{levelFilter=v;onLevel(v);runLive(true);});
    levelControl.className='wn-label wn-level-control';body.append(levelControl);
-   liveFrame=text('div',undefined,'wn-live-view');body.append(liveFrame);runLive(true);return;
+   runLive(true);return;
   }
   const top=text('div',undefined,'wn-panel-top');top.append(text('strong',tools.find(t=>t[0]===tool)[1]));const topActions=text('div',undefined,'wn-lookup-actions');topActions.append(button('下書きへ',()=>{active.focus({preventScroll:true});active.scrollIntoView({block:'center'});}),button('閉じる',()=>{tool='';update();}));top.append(topActions);body.append(top);
   if(tool==='ideas'){

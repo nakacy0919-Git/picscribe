@@ -185,7 +185,7 @@ function continuation(kind,fragment,topic,level,draft,career){
    const addition=(tail.length===0?' ':'')+option.slice(typed.length);
    if(!addition.trim())continue;
    result.push({display:match[1]+(tail.length||trailing?'':' ')+tail+option.slice(typed.length),insert:addition,label,kind:'continue'});
-   if(result.length>=5)break;
+   if(result.length>=12)break;
   }
  }
  if(kind==='future'){
@@ -193,7 +193,7 @@ function continuation(kind,fragment,topic,level,draft,career){
   if(!result.length)candidates('(?:become|be|work as) a',roles.filter(x=>!/^[aeiou]/.test(x)).map(x=>x+' '),'職業の例');
   if(!result.length)candidates('(?:my dream is|my goal is|my ambition is)', ['to become ','to help ','to create ','to work ','to make a difference '],'夢を具体化');
   if(!result.length)candidates('(?:want to|hope to|would like to|plan to|aim to|my dream is to|my goal is to)',(career?career.actions.map(x=>x+' '):[]).concat(verbList,futureActions.map(x=>x+' ')),'動詞・行動');
-  if(!result.length)candidates('(?:because|one reason is that)', (career?['I want to '+career.actions[0]+' ','I hope to '+career.actions[1]+' ']:[]).concat(['I enjoy ','I want to help ','I am interested in ','I learned ','I believe ','I have always liked ']),'理由の続き');
+  if(!result.length)candidates('(?:because|one reason is that)', (career?['I want to '+career.actions[0]+' ','I hope to '+career.actions[1]+' ','I enjoy '+(career.names.includes('musician')?'singing and playing music':career.names.includes('doctor')?'learning about health':'learning new things')+' ','I would like to '+career.actions[0]+' ','I have always wanted to '+career.actions[1]+' ']:[]).concat(['I enjoy ','I want to help ','I am interested in ','I learned ','I believe ','I have always liked ']),'理由の続き');
  }
  if(!result.length)candidates('(?:want to|hope to|would like to|plan to|need to|have to|can|should|will)',verbList,'動詞の候補');
  if(!result.length)candidates('(?:because|since|one reason is that|this is because)', ['it helps ','I believe ','I enjoy ','it is ','people can ','we can ','they can ','it allows ','I want to '],'理由を続ける');
@@ -233,7 +233,7 @@ function predict({title='',topicId='',text='',before=null,after='',level='A2',se
    const addText=candidate.slice(fragment.length);
    if(!addText.trim())continue;
    add({display:candidate,insert:addText,label:'入力の続きを提案',kind:'continue'});
-   if(suggestions.length>=6)break;
+   if(suggestions.length>=12)break;
   }
  }
  if(boundary&&!selected&&!inMiddle){
@@ -243,13 +243,13 @@ function predict({title='',topicId='',text='',before=null,after='',level='A2',se
    const choices=stage==='reason'?['I want to '+career.actions[0]+'.','I hope to '+career.actions[1]+'.']:stage==='plan'?['To achieve my dream, I will '+career.actions[2]+'.','I need to '+career.actions[3]+'.']:['I will keep trying, even when it is difficult.','I hope to improve by practicing every day.'];
    for(const s of choices)add({display:s,insert:sep+s+' ',label:'書いた夢に関連する表現例',kind:'start'});
   }else if(topic&&kind!=='future'&&words(text).length>0){
-   for(const x of examples.filter(x=>!normalize(text).includes(normalize(x.text))).slice(0,2))add({display:x.text,insert:sep+x.text+' ',label:'テーマに関連する表現例',kind:'start'});
+   for(const x of examples.filter(x=>!normalize(text).includes(normalize(x.text))).slice(0,6))add({display:x.text,insert:sep+x.text+' ',label:'テーマに関連する表現例',kind:'start'});
   }
   for(const s of frameOrder.slice(2))add({display:s.trimEnd()+(/\s$/.test(s)?' …':''),insert:sep+s,label:'次の文の型',kind:'start'});
 
  }
  if(!suggestions.length){
-  for(const s of frameOrder.slice(0,3))add({display:s.trimEnd()+(/\s$/.test(s)?' …':''),insert:null,label:'次の文で使える表現',kind:'hint'});
+  for(const s of frameOrder.slice(0,8))add({display:s.trimEnd()+(/\s$/.test(s)?' …':''),insert:null,label:'次の文で使える表現',kind:'hint'});
  }
  // A direct prompt from the goal, not a guessed personal biography.
  let question=group[1];
@@ -269,7 +269,7 @@ function predict({title='',topicId='',text='',before=null,after='',level='A2',se
   const score=x=>words(x.variants.map(v=>v.text).join(' ')).filter(w=>w.length>3&&draftTokens.has(w)).length;
   return score(b)-score(a);
  }).slice(0,4).map(x=>({lens:x.lens,concept:x.concept})): [];
- return {topicId:topic?.id||'',topicLabel:topic?.ja||'自由テーマ',title:titleLabel,profile:kind,stage,stageLabel:group[0],question,suggestions:suggestions.slice(0,5),examples:(kind==='future'&&career?[{text:'I want to '+career.actions[0]+'.',label:'理由'},{text:'I will '+career.actions[2]+'.',label:'計画'}]:examples.filter(x=>kind!=='future'||!/(teacher|education|school|learner)/i.test(x.text))).slice(0,3),concepts,matchedVocab,matchedRephrase,matchedNatural,fragment:fragment.slice(-80),inMiddle,contextual:!!topic,frames:frameOrder,level};
+ return {topicId:topic?.id||'',topicLabel:topic?.ja||'自由テーマ',title:titleLabel,profile:kind,stage,stageLabel:group[0],question,suggestions:suggestions.slice(0,12),examples:(kind==='future'&&career?[{text:'I want to '+career.actions[0]+'.',label:'理由'},{text:'I will '+career.actions[2]+'.',label:'計画'}]:examples.filter(x=>kind!=='future'||!/(teacher|education|school|learner)/i.test(x.text))).slice(0,3),concepts,matchedVocab,matchedRephrase,matchedNatural,fragment:fragment.slice(-80),inMiddle,contextual:!!topic,frames:frameOrder,level};
 }
 // Topic-specific frames never display unrelated static example sentences.
 function framesFor(prediction,level){
