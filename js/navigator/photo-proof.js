@@ -9,6 +9,7 @@ const button=(label,fn)=>{const b=create('button',label);b.type='button';b.addEv
 const read=()=>editor.innerText||'';
 const issueKey=x=>[x.id||x.note,x.start,x.original,x.replacement].join('|');
 const categories=['すべて','文法','スペル','語法','表記','表現'];
+let inlineProof=null;
 let current='すべて',ignored=new Set(),last=null,timer=null,composing=false,internal=false,manual=false;
 function updateWords(){wordCount.textContent=(read().match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g)||[]).length+' words';}
 function write(next,caret){
@@ -21,13 +22,19 @@ function write(next,caret){
  }finally{internal=false;}
  updateWords();
 }
+function adoptIssue(issue,snapshot){
+ if(editor.contentEditable==='false'||read()!==snapshot||snapshot.slice(issue.start,issue.end)!==issue.original)return false;
+ const next=snapshot.slice(0,issue.start)+issue.replacement+snapshot.slice(issue.end);
+ last={before:snapshot,after:next,caret:issue.start+issue.original.length};
+ write(next,issue.start+issue.replacement.length);refresh(true);return true;
+}
 function refresh(final=manual){
  clearTimeout(timer);
  if(composing)return;
  const snapshot=read();
  updateWords();
  const enabled=live.checked||final;
- const all=enabled?root.PicScribeAssist.findIssues(snapshot,snapshot.length,{final,limit:100}).filter(x=>!ignored.has(issueKey(x))).sort((a,b)=>a.start-b.start):[];
+ const all=enabled?(inlineProof?.get(final)||root.PicScribeAssist.findIssues(snapshot,snapshot.length,{final,limit:100})).filter(x=>!ignored.has(issueKey(x))).sort((a,b)=>a.start-b.start):[];
  count.textContent=enabled?'校正候補 '+all.length+' 件':'ライブ校正 OFF';
  filters.replaceChildren();
  for(const c of categories){
@@ -46,12 +53,9 @@ function refresh(final=manual){
   const diff=create('div',undefined,'picture-proof-diff');diff.append(create('del',x.original),create('span','→'),create('strong',x.replacement));card.append(diff,create('small',x.note));
   const actions=create('footer');
   const accept=button('修正する',()=>{
-    if(editor.contentEditable==='false'||read()!==snapshot||snapshot.slice(x.start,x.end)!==x.original){refresh();return;}
-    const next=snapshot.slice(0,x.start)+x.replacement+snapshot.slice(x.end);
-    last={before:snapshot,after:next,caret:x.start+x.original.length};
-    write(next,x.start+x.replacement.length);refresh(true);
+    if(!adoptIssue(x,snapshot)){refresh();return;}
   });accept.setAttribute('aria-label',x.original+' を '+x.replacement+' に修正');
-  actions.append(accept,button('今回は無視',()=>{if(read()!==snapshot){refresh();return;}ignored.add(issueKey(x));refresh(final);}));
+  actions.append(accept,button('今回は無視',()=>{if(read()!==snapshot){refresh();return;}ignored.add(issueKey(x));inlineProof?.refresh(final);refresh(final);}));
   card.append(actions);results.append(card);
  }
  undo.disabled=!last||snapshot!==last.after||editor.contentEditable==='false';
@@ -62,17 +66,17 @@ editor.addEventListener('input',()=>{
  updateWords();if(!internal){last=null;ignored.clear();manual=false;}
  clearTimeout(timer);if(composing)return;timer=setTimeout(()=>refresh(),180);
 });
-live.addEventListener('change',()=>{manual=false;refresh(false);});
-$('picture-proof-check').addEventListener('click',()=>{manual=true;refresh(true);});
+live.addEventListener('change',()=>{manual=false;inlineProof?.refresh(false);refresh(false);});
+$('picture-proof-check').addEventListener('click',()=>{manual=true;inlineProof?.refresh(true);refresh(true);});
 undo.addEventListener('click',()=>{if(last&&read()===last.after){const a=last;last=null;write(a.before,a.caret);refresh(true);}});
-$('submit-btn').addEventListener('click',()=>{manual=true;refresh(true);});
+$('submit-btn').addEventListener('click',()=>{manual=true;inlineProof?.refresh(true);refresh(true);});
 $('close-finish-modal-btn')?.addEventListener('click',()=>setTimeout(()=>refresh(true),0));
 root.PicScribePhotoProof={reset(){
  clearTimeout(timer);current='すべて';ignored.clear();last=null;manual=false;composing=false;
  const card=Array.from(document.querySelectorAll('[data-scene]')).find(c=>c.dataset.scene===root.currentSceneId);
  $('picture-scene-title').textContent=card?.querySelector('.image-card-title')?.textContent||'写真描写';
  $('target-image').alt=$('picture-scene-title').textContent;
- refresh(false);
+ inlineProof?.reset();refresh(false);
 }};
 let selection={start:0,end:0};
 document.addEventListener('selectionchange',()=>{
@@ -87,5 +91,12 @@ const advancedPanel=root.PicScribeAdvancedUI?.mount(editor.closest('.play-area')
  apply:(snap,a,b,v)=>{if(editor.contentEditable==='false'||read()!==snap.value)return false;const next=snap.value.slice(0,a)+v+snap.value.slice(b);last={before:snap.value,after:next,caret:b};write(next,a+v.length);refresh(true);return true;}
 });
 if(advancedPanel)filters.before(advancedPanel);
+inlineProof=root.PicScribeInlineProof?.mount(editor,{
+ read,enabled:()=>live.checked,
+ apply:adoptIssue,
+ filter:x=>!ignored.has(issueKey(x)),
+ onIgnore:x=>ignored.add(issueKey(x)),
+ onUpdate:()=>{if(!editor.closest('#game-container')?.classList.contains('hidden'))refresh(manual);}
+});
 refresh(false);
 })(window);

@@ -193,7 +193,7 @@ one of my hobby|one of my hobbies
 this books|these books
 much people|many people
 much students|many students
-many informations|much information
+many informations|a lot of information
 many advices|much advice
 an information|some information
 an advice|some advice

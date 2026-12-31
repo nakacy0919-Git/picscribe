@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="css/live-writing.css">
     <link rel="stylesheet" href="css/picture.css">
     <link rel="stylesheet" href="css/advanced-writing.css">
+    <link rel="stylesheet" href="css/inline-proof.css">
 </head>
 <body>
     <!-- 🔽 オープニングアニメーション（スプラッシュ画面） 🔽 -->
@@ -537,7 +538,7 @@
                     </div>
 
                     <aside class="picture-proof" aria-label="Writing Navigator">
-                        <div class="picture-proof-heading"><div><h2>Writing Navigator</h2><p>書きながら英文を見直す</p></div><label class="picture-live"><input id="picture-proof-live" type="checkbox" checked> LIVE</label></div>
+                        <div class="picture-proof-heading"><div><h2>Writing Navigator</h2><p>緑の下線から修正候補を確認</p></div><label class="picture-live"><input id="picture-proof-live" type="checkbox" checked> LIVE</label></div>
                         <div id="dictionary-widget">
                             <div class="search-icon">🔍</div>
                             <input type="text" id="dict-search-input" maxlength="64" placeholder="Search dictionary (En/Ja)..." autocomplete="off">
@@ -724,9 +725,12 @@
     <script src="js/navigator/proof-data.js" defer></script>
     <script src="js/navigator/advanced-data.js" defer></script>
     <script src="js/navigator/advanced-engine.js" defer></script>
+    <script src="js/navigator/learner-data.js" defer></script>
+    <script src="js/navigator/learner-engine.js" defer></script>
     <script src="js/navigator/proof-engine.js" defer></script>
     <script src="js/navigator/assist.js" defer></script>
     <script src="js/navigator/lexicon.js" defer></script>
+    <script src="js/navigator/inline-proof.js" defer></script>
     <script src="js/navigator/advanced-ui.js" defer></script>
     <script src="js/navigator/photo-proof.js" defer></script>
     <script src="js/navigator/coach.js" defer></script>

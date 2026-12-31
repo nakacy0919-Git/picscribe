@@ -54,6 +54,9 @@ for(const [k,v] of shards)json(path.join(target,k+'.json'),v);
 json(path.join(target,'pos-index.json'),masks);
 const dictionaryPath=path.dirname(require.resolve('dictionary-en'));
 for(const file of ['index.aff','index.dic'])fs.copyFileSync(path.join(dictionaryPath,file),path.join(target,file));
+const britishPath=path.dirname(require.resolve('dictionary-en-gb'));
+for(const ext of ['aff','dic'])fs.copyFileSync(path.join(britishPath,'index.'+ext),path.join(target,'gb.'+ext));
+fs.copyFileSync(path.join(britishPath,'license'),path.join(target,'SPELLING-GB-LICENSE.txt'));
 fs.writeFileSync(path.join(target,'WORDNET-LICENSE.txt'),wnLicense+'\n\nReference: Princeton University, WordNet 3.1, https://wordnet.princeton.edu/\n');
 fs.copyFileSync(path.join(dictionaryPath,'license'),path.join(target,'SPELLING-LICENSE.txt'));
 const nspellPath=path.dirname(require.resolve('nspell/package.json'));
@@ -63,6 +66,6 @@ const licenses=['nspell','is-buffer','wordnet-db'].map(pkg=>{
 });
 fs.writeFileSync(path.join(target,'THIRD-PARTY.txt'),licenses.join('\n\n'));
 esbuild.buildSync({entryPoints:[path.join(root,'scripts/spell-worker.cjs')],bundle:true,platform:'browser',format:'iife',minify:true,outfile:path.join(target,'spell-worker.js'),legalComments:'inline'});
-const manifest={version:1,wordnetVersion:'3.1',wordnetPackage:wordnet.libVersion,synsets:synsets.size,lemmas:byLemma.size,wordSensePairs:[...byLemma.values()].reduce((n,x)=>n+x.length,0),spellingEntries:Number(fs.readFileSync(path.join(target,'index.dic'),'utf8').split(/\r?\n/,1)[0]),shards:[...shards.keys()].sort(),licenses:['WORDNET-LICENSE.txt','SPELLING-LICENSE.txt','THIRD-PARTY.txt']};
+const manifest={version:1,wordnetVersion:'3.1',wordnetPackage:wordnet.libVersion,synsets:synsets.size,lemmas:byLemma.size,wordSensePairs:[...byLemma.values()].reduce((n,x)=>n+x.length,0),spellingEntries:Number(fs.readFileSync(path.join(target,'index.dic'),'utf8').split(/\r?\n/,1)[0]),shards:[...shards.keys()].sort(),britishSpellingEntries:Number(fs.readFileSync(path.join(target,'gb.dic'),'utf8').split(/\r?\n/,1)[0]),licenses:['WORDNET-LICENSE.txt','SPELLING-LICENSE.txt','SPELLING-GB-LICENSE.txt','THIRD-PARTY.txt']};
 json(path.join(target,'manifest.json'),manifest);
 console.log('PicScribe lexicon:',JSON.stringify({...manifest,shards:manifest.shards.length},null,2));

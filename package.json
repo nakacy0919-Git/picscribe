@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "build": "node scripts/build-lexicon.cjs",
-    "test": "node tests/proof-tests.cjs && node tests/advanced-tests.cjs"
+    "test": "node tests/proof-tests.cjs && node tests/advanced-tests.cjs && node tests/learner-tests.cjs"
   },
   "dependencies": {
-    "wordnet-db": "3.1.14",
     "dictionary-en": "4.0.0",
-    "nspell": "2.1.5"
+    "dictionary-en-gb": "3.0.0",
+    "nspell": "2.1.5",
+    "wordnet-db": "3.1.14"
   },
   "devDependencies": {
     "esbuild": "0.25.12"

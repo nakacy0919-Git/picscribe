@@ -28,7 +28,7 @@ function mount(host,adapter){
  const details=el('details',null,'wn-advanced');details.append(el('summary','高度なライティング支援'));
  const tabs=el('div',null,'wn-advanced-tabs'),box=el('div',null,'wn-advanced-body'),status=el('p',null,'wn-advanced-status'),result=el('div',null,'wn-advanced-results');
  status.setAttribute('role','status');details.append(tabs,box,status,result);
- const source=el('div',null,'wn-advanced-source');for(const [label,file] of [['WordNet 3.1','WORDNET-LICENSE.txt'],['スペル辞書','SPELLING-LICENSE.txt'],['その他ライセンス','THIRD-PARTY.txt']]){const a=el('a',label);a.href=L.license(file);a.target='_blank';a.rel='noopener';source.append(a);}details.append(source);host.append(details);
+ const source=el('div',null,'wn-advanced-source');for(const [label,file] of [['WordNet 3.1','WORDNET-LICENSE.txt'],['米語辞書','SPELLING-LICENSE.txt'],['英語辞書（英国）','SPELLING-GB-LICENSE.txt'],['その他ライセンス','THIRD-PARTY.txt']]){const a=el('a',label);a.href=L.license(file);a.target='_blank';a.rel='noopener';source.append(a);}details.append(source);host.append(details);
  let mode='語彙',seq=0;
  const modes=['語彙','文構造','書き換え','スペル'];
  const message=t=>status.textContent=t;
@@ -86,7 +86,7 @@ function mount(host,adapter){
     message('ルールベースの候補です。意味とニュアンスを確認して採用してください。');
    }));
   }else{
-   box.append(el('p','アメリカ英語の辞書で確認します。固有名詞や専門語は誤検出することがあります。'),btn('スペルを確認',async()=>{
+   box.append(el('p','米語・英国英語の辞書で確認します。固有名詞や専門語は誤検出することがあります。'),btn('スペルを確認',async()=>{
     const id=++seq,snap=adapter.snapshot(),range=snap.start<snap.end?{start:snap.start,end:snap.end}:{start:0,end:snap.value.length};result.replaceChildren();
     const tokens=A.tokens(snap.value.slice(range.start,range.end)).filter(t=>/^[a-z]{3,35}$/i.test(t.raw));
     if(!tokens.length){message('先に英文を書いてください。');return;}
