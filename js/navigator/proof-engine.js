@@ -5,6 +5,8 @@ const D=root.PicScribeProofData||(typeof require==='function'&&require('./proof-
 if(!D) return;
 const advanced=root.PicScribeAdvanced||(typeof require==='function'&&require('./advanced-engine.js'));
 const learner=root.PicScribeLearner||(typeof require==='function'&&require('./learner-engine.js'));
+const contextGrammar=root.PicScribeContextGrammar||(typeof require==='function'&&require('./context-grammar.js'));
+const writingAdvice=root.PicScribeWritingAdvice||(typeof require==='function'&&require('./writing-advice.js'));
 const lower=s=>s.toLowerCase().replace(/’/g,"'");
 const wordRE=/[A-Za-z]+(?:['’][A-Za-z]+)*|[0-9]+/g;
 const tokenize=s=>Array.from(s.matchAll(wordRE),m=>({raw:m[0],word:lower(m[0]),start:m.index,end:m.index+m[0].length}));
@@ -86,7 +88,9 @@ function check(value,{final=false,limit=100,includeStyle=true}={}){
   }
  }
  if(advanced)for(const x of advanced.grammar(text,{final,limit:250}))if((includeStyle||x.category!=='表現')&&!found.some(y=>x.start<y.end&&x.end>y.start))found.push(x);
+ if(contextGrammar)for(const x of contextGrammar.check(text,{final,limit:250}))if(!found.some(y=>x.start<y.end&&x.end>y.start))found.push(x);
  if(learner)for(const x of learner.check(text,{final,includeStyle,limit:250}))if(!found.some(y=>x.start<y.end&&x.end>y.start))found.push(x);
+ if(writingAdvice&&includeStyle)for(const x of writingAdvice.check(text,{final,limit:12}))if(!found.some(y=>x.start<y.end&&x.end>y.start))found.push(x);
  return found.sort((a,b)=>a.start-b.start).slice(0,Math.max(0,Math.min(250,limit)));
 }
 root.PicScribeProof=Object.freeze({check,version:D.version,stats:{verbs:D.verbs.length,phrases:D.phrases.length,spelling:D.spelling.length}});

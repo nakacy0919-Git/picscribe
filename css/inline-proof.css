@@ -2,8 +2,8 @@
 .ps-inline-portal{position:fixed;inset:0;pointer-events:none;z-index:45;font-family:system-ui,-apple-system,sans-serif;color:#204239}
 .ps-inline-markers{position:absolute;inset:0;pointer-events:none}
 .ps-inline-mark{position:fixed;display:block;padding:0;margin:0;min-width:0;min-height:0;height:9px;line-height:0;background:transparent;border:0;border-bottom:3px solid #24845d;border-radius:1px;pointer-events:auto;cursor:pointer;box-shadow:none;transform:none}
-.ps-inline-mark[data-kind=advice]{border-bottom:3px dashed #469c78}
-.ps-inline-mark:hover,.ps-inline-mark:focus-visible{background:#c2ead5a0;outline:1px solid #287257;outline-offset:1px}
+.ps-inline-mark[data-kind=advice]{border-bottom:3px solid #24845d}
+.ps-inline-mark:hover{background:#c2ead5a0;outline:0}.ps-inline-mark:focus-visible{outline:2px solid #287257;outline-offset:2px}
 .ps-inline-mirror{position:fixed;visibility:hidden;pointer-events:none;z-index:-1;display:block;border:0;min-width:0;max-width:none;min-height:0;max-height:none;margin:0}
 .ps-inline-popup{position:fixed;pointer-events:auto;z-index:46;box-sizing:border-box;width:min(330px,calc(100vw - 16px));max-height:calc(100dvh - 16px);overflow:auto;display:grid;gap:9px;padding:13px;border:1px solid #b8d6c5;border-radius:13px;background:#fffffc;box-shadow:0 8px 32px #193b2852;line-height:1.45;font-size:13px;text-align:left}
 .ps-inline-popup[hidden]{display:none!important}
@@ -21,10 +21,24 @@
 .ps-inline-popup .ps-inline-accept{background:#285d49;color:white;border-color:#285d49;flex:1}
 .ps-inline-other small{font-size:11px;width:100%;color:#526b60}
 /* The Navigator owns the live cards so the notebook text area never shrinks
-   when an error is found. Green/dashed inline marks distinguish advice. */
+   when an error is found. Solid green inline marks; labels distinguish advice from correction. */
 .wn-panel .wn-issue-strip{display:grid;gap:5px;background:#f0f5ed;border:1px solid #d4e4d6;border-radius:9px;padding:8px;max-height:230px;overflow:auto;overscroll-behavior:contain}
 .wn-panel .wn-issue-header{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .wn-panel .wn-issue-header strong,.wn-panel .wn-issue-header small{font-size:11px;color:#426a52}
 .ws-studio .wn-panel .wn-issue-fix{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-start;gap:5px 7px;padding:7px 8px;min-height:0;width:100%;font-size:13px;border:1px solid #cddfce;background:#fff;color:#3e624f;text-align:left;overflow-wrap:anywhere}
 .wn-panel .wn-issue-fix small{font-size:10.5px;color:#617367;flex-basis:100%;line-height:1.4}
 .wn-panel .wn-issue-wrong{text-decoration:line-through;color:#a45a4b}
+.wn-live-advice{display:grid;gap:6px;padding:9px;border:1px solid #c9ded1;border-radius:9px;background:#f0f6ef;color:#285440;text-align:left}
+.wn-live-advice[hidden]{display:none!important}
+.wn-advice-heading{font-size:12px;color:#285d49}
+.wn-advice-card{display:grid;gap:3px;background:#fff;border:1px solid #dce7dc;border-radius:7px;padding:7px 9px;overflow-wrap:anywhere}
+.wn-advice-card strong{font-size:12px;color:#285d49}
+.wn-advice-card p,.wn-advice-card small{font-size:11.5px;line-height:1.45;color:#486555;margin:0}
+.wn-advice-card small{font-weight:600;color:#2d654c}
+.wn-custom-advice{border-top:1px solid #d9e3da;padding-top:8px;margin-top:8px;font-size:12px}
+.wn-custom-advice summary{cursor:pointer;font-weight:650;color:#285d49}
+.wn-custom-advice p{margin:5px 0;color:#526b60;font-size:12px;line-height:1.45}
+.wn-custom-advice-form{display:grid;gap:6px}
+.wn-custom-advice-form input,.wn-custom-advice-form textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #c8d9cd;border-radius:7px;background:#fff;font:inherit;padding:8px;color:#204239}
+.wn-custom-advice-list{display:grid;gap:5px}
+.wn-custom-advice-list>div{padding:7px;border:1px solid #d7e5d9;border-radius:6px;overflow-wrap:anywhere}

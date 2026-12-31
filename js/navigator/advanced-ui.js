@@ -1,7 +1,7 @@
 /* Shared local assistant panel, independent of editor type. */
 (function(root){
 'use strict';
-const A=root.PicScribeAdvanced,L=root.PicScribeLexicon;
+const A=root.PicScribeAdvanced,L=root.PicScribeLexicon,W=root.PicScribeWritingAdvice;
 if(!A||!L)return;
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
 const btn=(txt,fn)=>{const b=el('button',txt);b.type='button';b.addEventListener('click',fn);return b;};
@@ -75,12 +75,12 @@ function mount(host,adapter){
    }));
   }else if(mode==='書き換え'){
    box.append(el('p','選択範囲、またはカーソル位置の1文を対象にします。'));
-   const select=el('select');select.setAttribute('aria-label','書き換えの種類');for(const k of ['簡潔','やさしく','フォーマル','構文変換']){const o=el('option',k);o.value=k;select.append(o);}
+   const select=el('select');select.setAttribute('aria-label','書き換えの種類');for(const k of ['パラフレーズ','自然な表現','簡潔','やさしく','フォーマル','構文変換']){const o=el('option',k);o.value=k;select.append(o);}
    box.append(select,btn('書き換え候補を作る',()=>{
     seq++;const snap=adapter.snapshot(),r=sentence(snap);result.replaceChildren();
     if(!r.text.trim()){message('先に英文を書いてください。');return;}
     if(r.text.length>1500){message('1,500文字以内の文を選択してください。');return;}
-    const out=A.rewrite(r.text,select.value);if(!out.length){message('登録パターンに合う書き換え候補はありません。');return;}
+    const out=[...(W?.rewrite(r.text,select.value)||[]),...A.rewrite(r.text,select.value)].filter((x,i,a)=>a.findIndex(y=>y.text===x.text)===i).slice(0,8);if(!out.length){message('登録パターンに合う書き換え候補はありません。');return;}
     card('元の英文',r.text);
     for(const x of out){const c=card('書き換え候補',x.text);c.append(el('small',x.note),btn('この候補を採用',()=>adopt(snap,r.start,r.end,x.text)));}
     message('ルールベースの候補です。意味とニュアンスを確認して採用してください。');
@@ -98,7 +98,27 @@ function mount(host,adapter){
    }));
   }
  }
+ if(W){
+  const custom=el('details',null,'wn-custom-advice');custom.append(el('summary','自分のアドバイスを登録'));
+  const explanation=el('p','英文に含まれる語句を登録すると、入力中に助言を表示します。この端末のみに保存されます。');
+  const form=el('form',null,'wn-custom-advice-form'),source=el('input'),replacement=el('input'),note=el('textarea');
+  source.placeholder='反応する英語（例：I think that）';source.required=true;source.maxLength=120;source.setAttribute('aria-label','反応する英語');
+  replacement.placeholder='書き換え候補（任意）';replacement.maxLength=160;replacement.setAttribute('aria-label','書き換え候補');
+  note.placeholder='表示するアドバイス（日本語でも可）';note.required=true;note.maxLength=300;note.rows=2;note.setAttribute('aria-label','表示するアドバイス');
+  const save=btn('登録',()=>{});save.type='submit';form.append(source,replacement,note,save);
+  const msg=el('small');msg.setAttribute('role','status');const list=el('div',null,'wn-custom-advice-list');
+  function show(){list.replaceChildren();W.custom().forEach((r,i)=>{const item=el('div');item.append(el('strong',r.source+(r.replacement?' → '+r.replacement:'')),el('p',r.note),btn('削除',()=>{if(W.saveCustom(W.custom().filter((_,j)=>j!==i))){show();msg.textContent='削除しました。';}else msg.textContent='保存できませんでした。';}));list.append(item);});}
+  form.addEventListener('submit',e=>{e.preventDefault();const a=source.value.trim(),b=replacement.value.trim(),n=note.value.trim();if(!/[A-Za-z]/.test(a)||!n||a===b){msg.textContent='英語の語句とアドバイスを入力してください。';return;}const current=W.custom();if(current.length>=50){msg.textContent='登録できるのは50件までです。';return;}if(W.saveCustom([...current,{source:a,replacement:b,note:n}])){form.reset();show();msg.textContent='登録しました。入力中に自動で表示します。';}else msg.textContent='保存できませんでした。';});
+  custom.append(explanation,form,msg,list);details.append(custom);custom.addEventListener('toggle',()=>{if(custom.open)show();});
+ }
  details.addEventListener('toggle',()=>{if(details.open&&!tabs.childNodes.length)switchTo(mode);});return details;
 }
-root.PicScribeAdvancedUI={mount};
+function renderTips(host,value,options={}){
+ const tips=options.enabled===false?[]:W?.tips(value,options)||[];
+ const signature=JSON.stringify(tips);if(host.dataset.signature===signature)return;host.dataset.signature=signature;
+ host.replaceChildren();host.hidden=!tips.length;if(!tips.length)return;
+ host.append(el('strong','今の文章へのアドバイス','wn-advice-heading'));
+ for(const t of tips){const c=el('div',null,'wn-advice-card');c.append(el('strong',t.title),el('p',t.note));if(t.example)c.append(el('small',t.example));host.append(c);}
+}
+root.PicScribeAdvancedUI={mount,renderTips};
 })(window);

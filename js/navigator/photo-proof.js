@@ -10,6 +10,7 @@ const read=()=>editor.innerText||'';
 const issueKey=x=>[x.id||x.note,x.start,x.original,x.replacement].join('|');
 const categories=['すべて','文法','スペル','語法','表記','表現'];
 let inlineProof=null;
+const adviceBox=create('section',undefined,'wn-live-advice');adviceBox.hidden=true;filters.before(adviceBox);
 let current='すべて',ignored=new Set(),last=null,timer=null,composing=false,internal=false,manual=false;
 function updateWords(){wordCount.textContent=(read().match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g)||[]).length+' words';}
 function write(next,caret){
@@ -35,7 +36,9 @@ function refresh(final=manual){
  updateWords();
  const enabled=live.checked||final;
  const all=enabled?(inlineProof?.get(final)||root.PicScribeAssist.findIssues(snapshot,snapshot.length,{final,limit:100})).filter(x=>!ignored.has(issueKey(x))).sort((a,b)=>a.start-b.start):[];
- count.textContent=enabled?'校正候補 '+all.length+' 件':'ライブ校正 OFF';
+ const errors=all.filter(x=>x.confidence!=='advice').length;
+ count.textContent=enabled?'校正 '+errors+' 件 · 提案 '+(all.length-errors)+' 件':'ライブ校正 OFF';
+ root.PicScribeAdvancedUI?.renderTips(adviceBox,snapshot,{picture:true,enabled});
  filters.replaceChildren();
  for(const c of categories){
   const n=c==='すべて'?all.length:all.filter(x=>(x.category||'文法')===c).length;
@@ -49,10 +52,10 @@ function refresh(final=manual){
  else if(!shown.length)results.append(create('p',all.length?'このカテゴリの候補はありません。':'現在の登録ルールでは候補が見つかりませんでした。文法が完全に正しいことを保証するものではありません。','picture-proof-empty'));
  for(const x of shown){
   const card=create('article',undefined,'picture-proof-card');card.dataset.category=x.category||'文法';
-  card.append(create('small',(x.category||'文法')+(x.level?' · '+x.level:'')+(x.confidence==='advice'?' · 表現候補':' · 確認')));
-  const diff=create('div',undefined,'picture-proof-diff');diff.append(create('del',x.original),create('span','→'),create('strong',x.replacement));card.append(diff,create('small',x.note));
+  card.append(create('small',(x.adviceType||x.category||'文法')+(x.level?' · '+x.level:'')+(x.confidence==='advice'?' · 任意の提案':' · 修正候補')));
+  const diff=create('div',undefined,'picture-proof-diff');diff.append(create(x.confidence==='advice'?'span':'del',x.original),create('span','→'),create('strong',x.replacement));card.append(diff,create('small',x.note));
   const actions=create('footer');
-  const accept=button('修正する',()=>{
+  const accept=button(x.confidence==='advice'?'採用する':'修正する',()=>{
     if(!adoptIssue(x,snapshot)){refresh();return;}
   });accept.setAttribute('aria-label',x.original+' を '+x.replacement+' に修正');
   actions.append(accept,button('今回は無視',()=>{if(read()!==snapshot){refresh();return;}ignored.add(issueKey(x));inlineProof?.refresh(final);refresh(final);}));

@@ -53,7 +53,7 @@ function mount(editor,options={}){
    if(paused&&!final){
     // Idle grammar can check a known last token. Unfinished spelling and style
     // never use final mode automatically.
-    found=found.filter(x=>x.end<value.length||x.category!=='スペル'&&x.category!=='表現');
+    found=found.filter(x=>x.end<value.length||/[.!?]$/.test(x.original)||x.category!=='スペル'&&x.category!=='表現');
    }
    ruleCache={value,final,paused,found};
   }
@@ -95,9 +95,9 @@ function mount(editor,options={}){
  function open(x,anchor,focus=false){
   if(destroyed||composing||getText()!==snapshot||!issues.some(v=>key(v)===key(x)))return;
   clearTimeout(hoverTimer);openKey=key(x);popup.replaceChildren();popup.hidden=false;
-  const type=x.category||'文法',top=el('div',null,'ps-inline-top');top.append(el('strong',x.confidence==='advice'?'こう書きたいですか？':'英文の修正候補'),button('×',()=>clearPopup(focus),'ps-inline-close'));
-  const diff=el('div',null,'ps-inline-diff');diff.append(el('del',x.original),el('span','→'),el('strong',x.replacement));
-  popup.append(top,el('small',type+(x.level?' · '+x.level:''),'ps-inline-kind'),diff,el('p',x.note,'ps-inline-note'));
+  const type=x.category||'文法',top=el('div',null,'ps-inline-top');top.append(el('strong',x.adviceType?'表現の提案（任意）':x.confidence==='advice'?'こう書きたいですか？':'英文の修正候補'),button('×',()=>clearPopup(focus),'ps-inline-close'));
+  const diff=el('div',null,'ps-inline-diff');diff.append(el(x.confidence==='advice'?'span':'del',x.original),el('span','→'),el('strong',x.replacement));
+  popup.append(top,el('small',type+(x.adviceType?' · '+x.adviceType:'')+(x.level?' · '+x.level:''),'ps-inline-kind'),diff,el('p',x.note,'ps-inline-note'));
   const actions=el('div',null,'ps-inline-actions');const accept=button('この候補を採用',()=>apply(x,x.replacement),'ps-inline-accept');actions.append(accept,button('今回は無視',()=>ignore(x),'ps-inline-ignore'));popup.append(actions);
   const extras=(x.alternatives||[]).filter(v=>v!==x.replacement);if(extras.length){const other=el('div',null,'ps-inline-other');other.append(el('small','別の候補'));for(const v of extras)other.append(button(v,()=>apply(x,v)));popup.append(other);}
   popup.style.left='0px';popup.style.top='0px';const p=popup.getBoundingClientRect(),left=Math.max(8,Math.min(anchor.left,window.innerWidth-p.width-8)),below=anchor.bottom+10,topPos=below+p.height<window.innerHeight-8?below:Math.max(8,anchor.top-p.height-9);
@@ -173,15 +173,16 @@ function mount(editor,options={}){
    if(nearest)open(nearest._issue,nearest._anchor,true);
   }
  }
+ const onAdvice=()=>{ruleCache=null;refresh(manual);};
  const onInput=()=>schedule(true),onCompStart=()=>{composing=true;epoch++;clearTimeout(ruleTimer);clearTimeout(idleTimer);clearTimeout(spellTimer);clearVisual();},onCompEnd=()=>{composing=false;schedule(true);};
  const onScroll=e=>{if(e?.target instanceof Node&&popup.contains(e.target))return;clearPopup();scheduleDraw();},onOutside=e=>{if(!portal.contains(e.target)&&e.target!==editor&&!editor.contains(e.target))clearPopup();};
  const onEscape=e=>{if(e.key==='Escape'&&!popup.hidden){e.preventDefault();clearPopup(true);}};
  editor.addEventListener('input',onInput);editor.addEventListener('compositionstart',onCompStart);editor.addEventListener('compositionend',onCompEnd);editor.addEventListener('click',selectAt);editor.addEventListener('keydown',hotkey);
- window.addEventListener('scroll',onScroll,true);window.addEventListener('resize',onScroll);document.addEventListener('pointerdown',onOutside,true);popup.addEventListener('keydown',onEscape);
+ window.addEventListener('picscribe-advice-update',onAdvice);window.addEventListener('scroll',onScroll,true);window.addEventListener('resize',onScroll);document.addEventListener('pointerdown',onOutside,true);popup.addEventListener('keydown',onEscape);
  const ro=new ResizeObserver(scheduleDraw);ro.observe(editor);
  const observer=new MutationObserver(()=>{if(!editor.isConnected)destroy();else if(!isTextarea&&getText()!==snapshot)scheduleDraw();});
  observer.observe(document.body,{subtree:true,childList:true});
- function destroy(){if(destroyed)return;destroyed=true;epoch++;clearTimeout(ruleTimer);clearTimeout(idleTimer);clearTimeout(spellTimer);clearTimeout(hoverTimer);cancelAnimationFrame(frame);ro.disconnect();observer.disconnect();portal.remove();mirror?.remove();editor.spellcheck=priorSpell;editor.removeEventListener('input',onInput);editor.removeEventListener('compositionstart',onCompStart);editor.removeEventListener('compositionend',onCompEnd);editor.removeEventListener('click',selectAt);editor.removeEventListener('keydown',hotkey);window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',onScroll);document.removeEventListener('pointerdown',onOutside,true);}
+ function destroy(){if(destroyed)return;destroyed=true;epoch++;clearTimeout(ruleTimer);clearTimeout(idleTimer);clearTimeout(spellTimer);clearTimeout(hoverTimer);cancelAnimationFrame(frame);ro.disconnect();observer.disconnect();portal.remove();mirror?.remove();editor.spellcheck=priorSpell;editor.removeEventListener('input',onInput);editor.removeEventListener('compositionstart',onCompStart);editor.removeEventListener('compositionend',onCompEnd);editor.removeEventListener('click',selectAt);editor.removeEventListener('keydown',hotkey);window.removeEventListener('picscribe-advice-update',onAdvice);window.removeEventListener('scroll',onScroll,true);window.removeEventListener('resize',onScroll);document.removeEventListener('pointerdown',onOutside,true);}
  schedule();
  return {get,refresh:(final=false)=>{epoch++;clearTimeout(ruleTimer);clearTimeout(idleTimer);clearTimeout(spellTimer);ruleCache=null;refresh(final,false);if(enabled()||final){const id=epoch;spellTimer=setTimeout(()=>spellPass(id,final),50);}},reset:()=>schedule(true),ignore,destroy};
 }

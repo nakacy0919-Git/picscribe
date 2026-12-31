@@ -358,6 +358,19 @@ for the purpose of learning|to learn
 ];
 const phrases=groups.flatMap(([group,level,category,note,lines])=>lines.trim().split('\n').map((s,i)=>{const [source,replacement]=s.split('|');return {id:group+'-'+source.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,''),group,level,category,note,source,replacement,confidence:category==='表現'?'advice':'check'};}).filter(r=>r.source!==r.replacement));
 const spelling=`
+preferred:prefereed
+preferred:prefered
+preferring:prefering
+referred:refered
+referring:refering
+occurred:occured
+occurring:occuring
+succeeded:suceeded
+successful:succesful
+necessary:neccessary
+separate:seperate
+comfortable:comfertable
+traveling:travellingg
 abbreviation:abreviation
 accommodation:accomodation
 according:acording
@@ -452,7 +465,6 @@ management:managment
 medicine:medecine
 message:mesage
 mountain:mountian
-necessary:neccessary
 neighbor:neigbor
 occasion:ocasion
 opinion:opinon
@@ -475,10 +487,8 @@ restaurant:restraunt
 schedule:schedual
 science:scince
 secretary:secratary
-separate:seperate
 serious:seriuos
 similar:similiar
-successful:succesful
 surprise:suprise
 temperature:temprature
 tomorrow:tomorow
