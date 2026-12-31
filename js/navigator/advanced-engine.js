@@ -3,6 +3,7 @@
 'use strict';
 const D=root.PicScribeAdvancedData||(typeof require==='function'&&require('./advanced-data'));
 const V=root.PicScribeProofData||(typeof require==='function'&&require('./proof-data'));
+const morphology=root.PicScribeVerbMorphology||(typeof require==='function'&&require('./verb-morphology'));
 const norm=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/’/g,"'");
 const tokens=s=>Array.from(String(s||'').matchAll(/[A-Za-z]+(?:[-'’][A-Za-z]+)*|\d+/g),m=>({raw:m[0],word:norm(m[0]),start:m.index,end:m.index+m[0].length}));
 const base=new Map(V.verbs.map(v=>[v[0],v])), third=new Map(V.verbs.map(v=>[v[1],v])), past=new Map(V.verbs.map(v=>[v[2],v])), part=new Map(V.verbs.map(v=>[v[3],v])), ing=new Map(V.verbs.map(v=>[v[4],v]));
@@ -102,6 +103,7 @@ function grammar(value,{final=false,limit=100}={}){
    if(bv&&(sub.number==='pl'||bv[0]!==bv[2]))add(v,v,bv[sub.number==='sg'?1:0],'subject-verb-'+bv[0],'文法','現在形では主語と動詞の形を一致させます。','check','A1');
   }
  }
+ if(morphology)for(const x of morphology.check(s,{final,limit:250}))if(!out.some(y=>x.start<y.end&&x.end>y.start))out.push(x);
  return out.sort((a,b)=>a.start-b.start).slice(0,limit);
 }
 // Sentence analysis uses exact form and a supplied lexical POS mask; uncertainty remains explicit.
