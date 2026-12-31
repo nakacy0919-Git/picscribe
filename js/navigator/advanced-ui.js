@@ -115,10 +115,11 @@ function mount(host,adapter){
 }
 function renderTips(host,value,options={}){
  const tips=options.enabled===false?[]:W?.tips(value,options)||[];
- const signature=JSON.stringify(tips);if(host.dataset.signature===signature)return;host.dataset.signature=signature;
- host.replaceChildren();host.hidden=!tips.length;if(!tips.length)return;
+ const signature=JSON.stringify(tips);if(host.dataset.signature===signature)return tips;host.dataset.signature=signature;
+ host.replaceChildren();host.hidden=!tips.length;if(!tips.length)return tips;
  host.append(el('strong','今の文章へのアドバイス','wn-advice-heading'));
  for(const t of tips){const c=el('div',null,'wn-advice-card');c.append(el('strong',t.title),el('p',t.note));if(t.example)c.append(el('small',t.example));host.append(c);}
+ return tips;
 }
 root.PicScribeAdvancedUI={mount,renderTips};
 })(window);
