@@ -74,5 +74,18 @@ root.PicScribePhotoProof={reset(){
  $('target-image').alt=$('picture-scene-title').textContent;
  refresh(false);
 }};
+let selection={start:0,end:0};
+document.addEventListener('selectionchange',()=>{
+ const sel=window.getSelection();if(!sel?.rangeCount||!editor.contains(sel.anchorNode)||!editor.contains(sel.focusNode))return;
+ const range=sel.getRangeAt(0),before=range.cloneRange();before.selectNodeContents(editor);before.setEnd(range.startContainer,range.startOffset);
+ const value=read(),a=before.toString().length,b=a+range.toString().length;
+ // Range offsets may differ from innerText in a multiline contenteditable; never apply unverified ranges.
+ selection=editor.textContent===value&&value.slice(a,b)===range.toString()&&a<=value.length?{start:a,end:b}:{start:value.length,end:value.length};
+});
+const advancedPanel=root.PicScribeAdvancedUI?.mount(editor.closest('.play-area')?.querySelector('.picture-proof')||results.parentElement,{
+ snapshot:()=>{const value=read();return {value,start:Math.min(selection.start,value.length),end:Math.min(selection.end,value.length)};},
+ apply:(snap,a,b,v)=>{if(editor.contentEditable==='false'||read()!==snap.value)return false;const next=snap.value.slice(0,a)+v+snap.value.slice(b);last={before:snap.value,after:next,caret:b};write(next,a+v.length);refresh(true);return true;}
+});
+if(advancedPanel)filters.before(advancedPanel);
 refresh(false);
 })(window);

@@ -50,6 +50,10 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  const proofButton=button('文章を確認',()=>{proofFinal=true;runLive(true);},'wn-proof-check');
  proofSummary.append(proofCount,proofButton);area.append(proofSummary);
  const proofDetail=text('div',undefined,'wn-proof-detail');proofDetail.hidden=true;area.append(proofDetail);
+ root.PicScribeAdvancedUI?.mount(area,{
+  snapshot:()=>({value:active.value,start,end,editor:active}),
+  apply:(snap,a,b,v)=>{if(active!==snap.editor||active.value!==snap.value||active.readOnly||active.disabled)return false;active.setRangeText(v,a,b,'end');remember(active);active.dispatchEvent(new Event('input',{bubbles:true}));active.focus({preventScroll:true});return true;}
+ });
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
  const quick=text('div',undefined,'wn-quick');quick.hidden=true;

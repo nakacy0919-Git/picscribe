@@ -3,6 +3,7 @@
 'use strict';
 const D=root.PicScribeProofData||(typeof require==='function'&&require('./proof-data.js'));
 if(!D) return;
+const advanced=root.PicScribeAdvanced||(typeof require==='function'&&require('./advanced-engine.js'));
 const lower=s=>s.toLowerCase().replace(/’/g,"'");
 const wordRE=/[A-Za-z]+(?:['’][A-Za-z]+)*|[0-9]+/g;
 const tokenize=s=>Array.from(s.matchAll(wordRE),m=>({raw:m[0],word:lower(m[0]),start:m.index,end:m.index+m[0].length}));
@@ -83,6 +84,7 @@ function check(value,{final=false,limit=100,includeStyle=true}={}){
     add(next,next,v[3],'perfect-'+v[0],'文法','完了形では have / has / had の後に過去分詞を使います。','A2');
   }
  }
+ if(advanced)for(const x of advanced.grammar(text,{final,limit:250}))if((includeStyle||x.category!=='表現')&&!found.some(y=>x.start<y.end&&x.end>y.start))found.push(x);
  return found.sort((a,b)=>a.start-b.start).slice(0,Math.max(0,Math.min(250,limit)));
 }
 root.PicScribeProof=Object.freeze({check,version:D.version,stats:{verbs:D.verbs.length,phrases:D.phrases.length,spelling:D.spelling.length}});
