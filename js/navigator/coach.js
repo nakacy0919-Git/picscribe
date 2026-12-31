@@ -37,7 +37,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  if(!editors.length)return;
  const engine=root.PicScribeLive, assist=root.PicScribeAssist;
  let active=editors[0],start=active.selectionStart,end=active.selectionEnd,tool=liveDefault?'live':'',currentTopic=topicId||engine.identify(title||context,'')?.id||'',scope='all',levelFilter=levels.includes(level)?level:'A2',query='',category='all',limit=8,scan=false;
- let currentTitle=title||'',liveEnabled=true,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,liveMore=false,issueMore=false;
+ let currentTitle=title||'',liveEnabled=true,proofFinal=false,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,liveMore=false,issueMore=false;
  const allDraft=()=>editors.map(e=>e.value).join('\n');
  const compute=()=>engine.predict({title:currentTitle,topicId:custom?'':topicId,context:custom?'':context,text:allDraft(),before:active.value.slice(0,start),after:active.value.slice(end),selected:active.value.slice(start,end),level:levelFilter==='all'?level:levelFilter});
  const remember=e=>{active=e;start=e.selectionStart;end=e.selectionEnd;};
@@ -45,6 +45,11 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  const header=text('div',undefined,'wn-head');const label=text('div');label.append(text('h3','Writing Navigator'),text('p','書く内容に合わせて、今使える表現を提案します。'));header.append(label);
  const toggle=text('label',undefined,'wn-live-switch');const check=text('input');check.type='checkbox';check.checked=true;check.setAttribute('aria-label','リアルタイム提案');check.title='ライブ候補と入力チェックを切り替える';toggle.append(check,text('span','LIVE'));header.append(toggle);area.append(header);
  const contextBox=text('div',undefined,'wn-context-status');area.append(contextBox);
+ const proofSummary=text('div',undefined,'wn-proof-summary');
+ const proofCount=text('strong','英文チェック');
+ const proofButton=button('文章を確認',()=>{proofFinal=true;runLive(true);},'wn-proof-check');
+ proofSummary.append(proofCount,proofButton);area.append(proofSummary);
+ const proofDetail=text('div',undefined,'wn-proof-detail');proofDetail.hidden=true;area.append(proofDetail);
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
  const quick=text('div',undefined,'wn-quick');quick.hidden=true;
@@ -208,12 +213,27 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   ed.setRangeText(issue.replacement,issue.start,issue.end,'preserve');ed.setSelectionRange(pos,pos);remember(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});status.textContent='修正しました：'+issue.original+' → '+issue.replacement;
  }
  function renderIssues(){
-  notice.replaceChildren();const issues=liveEnabled?assist.findIssues(active.value,start):[];notice.hidden=!issues.length;
+  notice.replaceChildren();const issues=liveEnabled||proofFinal?assist.findIssues(active.value,start,{final:proofFinal}):[];notice.hidden=!issues.length;
+  proofCount.textContent=(liveEnabled||proofFinal)?'英文チェック · '+issues.length+' 件':'英文チェック · OFF';
+  proofDetail.hidden=!proofFinal;proofDetail.replaceChildren();
+  if(proofFinal){
+   const caption=text('small','登録ルールの確認結果です。文法の完全な正しさは保証しません。');
+   proofDetail.append(caption);
+   if(!issues.length)proofDetail.append(text('p',active.value.trim()?'該当する候補はありません。':'英文を書いてから確認しましょう。','wn-empty'));
+   else for(const issue of issues){
+    const snap={editor:active,value:active.value};
+    const row=text('div',undefined,'wn-proof-card'), diff=text('div',undefined,'wn-proof-diff');
+    diff.append(text('del',issue.original),text('span',' → '),text('strong',issue.replacement));
+    row.append(text('small',(issue.category||'文法')+' · '+issue.note),diff,button('この候補を採用',()=>applyIssue(issue,snap),'wn-proof-apply'));
+    proofDetail.append(row);
+   }
+   proofDetail.append(button('確認結果を閉じる',()=>{proofFinal=false;runLive(true);},'wn-proof-check'));
+  }
   if(!issues.length)return;
-  const top=text('div',undefined,'wn-issue-header');top.append(text('strong','気づき · '+issues.length+' 件'),text('small','候補を確認して修正'));notice.append(top);
+  const top=text('div',undefined,'wn-issue-header');top.append(text('strong','英文チェック · '+issues.length+' 件'),text('small','修正候補を確認'));notice.append(top);
   const snap={editor:active,value:active.value};
   for(const issue of issues.slice(0,issueMore?12:2)){
-   const b=button('',()=>applyIssue(issue,snap),'wn-issue-fix');b.append(text('span',issue.original,'wn-issue-wrong'),text('span','→'),text('strong',issue.replacement),text('small',issue.note));b.setAttribute('aria-label',issue.original+' を '+issue.replacement+' に修正');notice.append(b);
+   const b=button('',()=>applyIssue(issue,snap),'wn-issue-fix');b.append(text('span',issue.original,'wn-issue-wrong'),text('span','→'),text('strong',issue.replacement),text('small', (issue.category?issue.category+' · ':'')+issue.note));b.setAttribute('aria-label',issue.original+' を '+issue.replacement+' に修正');notice.append(b);
   }
   if(issues.length>2)notice.append(button(issueMore?'候補を折りたたむ':'他 '+(issues.length-2)+' 件',()=>{issueMore=!issueMore;renderIssues();},'wn-issue-more'));
  }
@@ -230,7 +250,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   if(!liveEnabled){liveFrame.append(text('p','ライブ提案はオフです。必要なときに右上のLIVEをオンにしてください。','wn-live-off'));return;}
   const p=prediction||compute();const snap={editor:active,value:active.value,start,end};
   const section=text('div',undefined,'wn-live-section-title');section.append(text('strong','いま書くヒント'),text('span',p.stageLabel,'wn-live-stage'));liveFrame.append(section,text('p',p.question,'wn-live-prompt'));
-  const issue=assist.findIssues(active.value,start)[0];if(issue)liveFrame.append(text('p','入力の気づき：'+issue.original+' → '+issue.replacement+'。ノート上の候補で直せます。','wn-live-issue-note'));
+  const issue=assist.findIssues(active.value,start,{final:proofFinal})[0];if(issue)liveFrame.append(text('p','入力の気づき：'+issue.original+' → '+issue.replacement+'。ノート上の候補で直せます。','wn-live-issue-note'));
   if(p.fragment&&tool==='live')liveFrame.append(text('p','入力中：'+p.fragment,'wn-live-source'));
   const choices=text('div',undefined,'wn-live-suggestions');
   const initial=tool==='live'?3:2;const ordered=p.suggestions.slice();
@@ -256,7 +276,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  }
  function runLive(force=false){
   if(!host.isConnected)return;
-  const key=[currentTitle,active.value,start,end,allDraft(),levelFilter,liveEnabled].join('\u0001');
+  const key=[currentTitle,active.value,start,end,allDraft(),levelFilter,liveEnabled,proofFinal].join('\u0001');
   if(!force&&key===lastKey)return;lastKey=key;
   prediction=compute();
   contextBox.replaceChildren();
@@ -266,7 +286,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  }
  function changed(){runLive();}
  editors.forEach(e=>{
-  e.addEventListener('input',ev=>{remember(e);if(!ev.isComposing){changed();if(askResults.hidden)area.scrollTop=0;if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
+  e.addEventListener('input',ev=>{remember(e);proofFinal=false;if(!ev.isComposing){changed();if(askResults.hidden)area.scrollTop=0;if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
   e.addEventListener('compositionend',()=>{remember(e);changed();});
   ['focus','click','select','keyup'].forEach(ev=>e.addEventListener(ev,()=>{remember(e);changed();}));
  });

@@ -36,13 +36,13 @@ const typos=Object.fromEntries(Object.entries({
  contries:'countries', contry:'country', worl:'world', wrold:'world', univercity:'university', unversity:'university',
  resturant:'restaurant', restaraunt:'restaurant', bueatiful:'beautiful', learing:'learning', leant:'leant'
 }).filter(([a,b])=>a!==b&&!['nad','fro','planing','alway','throught','belive','becam','worl','therefor','agin','learing','shoud','coud','woud','cuold','whould','thnink'].includes(a)));
-function findIssues(value,caret=value.length){
+function findIssues(value,caret=value.length,options={}){
  value=String(value||'');const issues=[];
  const add=(start,original,replacement,note)=>{if(!issues.some(x=>x.start===start))issues.push({start,end:start+original.length,original,replacement,note});};
  // Only completed tokens; do not flag incomplete words while typing.
  for(const m of value.matchAll(/\b[A-Za-z]+\b/g)){
   const w=m[0],end=m.index+w.length,lower=w.toLowerCase(),following=value.charAt(end);
-  if(end===value.length||/[’'-]/.test(following)||/[’'-]/.test(value.charAt(m.index-1)))continue;
+  if((!options.final&&end===value.length)||/[’'-]/.test(following)||/[’'-]/.test(value.charAt(m.index-1)))continue;
   const before=value.slice(Math.max(0,m.index-48),m.index),after=value.slice(end,end+40);
   let fix=typos[lower],note='スペルの確認';
   if(lower==='si'&&/\b(?:reason|dream|goal|point|problem|answer|it|he|she|this|that)\s+$/i.test(before)){fix='is';note='語順・スペルの確認';}
@@ -60,11 +60,14 @@ function findIssues(value,caret=value.length){
   [/\bcan to\b/gi,'can','助動詞の後は動詞の原形'],
   [/\blook forward to (?:see|meet)\b/gi,null,'to の後は動名詞']
  ])for(const m of value.matchAll(pattern)){
-  if(m.index+m[0].length===value.length)continue;
+  if(!options.final&&m.index+m[0].length===value.length)continue;
   const fix=replacement||m[0].replace(/\bare$/i,'is').replace(/\bsee$/i,'seeing').replace(/\bmeet$/i,'meeting');
   add(m.index,m[0],fix,note);
  }
- return issues.sort((a,b)=>Math.abs(caret-a.end)-Math.abs(caret-b.end)||a.start-b.start).slice(0,12);
+ const proof=root.PicScribeProof||(typeof require==='function'?require('./proof-engine.js'):null);
+ const extended=proof?proof.check(value,{final:!!options.final,includeStyle:options.includeStyle!==false,limit:250}):[];
+ const combined=[...extended,...issues.filter(a=>!extended.some(b=>a.start<b.end&&a.end>b.start)).map(x=>({...x,category:x.note.includes('スペル')?'スペル':'文法',confidence:'check'}))];
+ return combined.sort((a,b)=>Math.abs(caret-a.end)-Math.abs(caret-b.end)||a.start-b.start).slice(0,options.limit||12);
 }
 const groups=[
  ['歌手|シンガー|singer',['singer','歌を歌う人・歌手','a famous singer'],['vocalist','バンドなどのボーカル','the lead vocalist'],['musician','音楽家全般（歌手・演奏家を含む）','a talented musician'],['performer','舞台で演じる人全般','a skilled performer'],['recording artist','楽曲を録音・発表するアーティスト','a recording artist'],['singer-songwriter','自分で作詞・作曲して歌う人','a singer-songwriter']],

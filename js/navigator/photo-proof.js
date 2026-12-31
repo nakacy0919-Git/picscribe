@@ -1,0 +1,78 @@
+/* Picture mode uses the same proofing engine as the notebook. */
+(function(root){
+'use strict';
+const $=id=>document.getElementById(id);
+const editor=$('user-input'),results=$('picture-proof-results'),filters=$('picture-proof-filters'),live=$('picture-proof-live'),undo=$('picture-proof-undo'),count=$('picture-proof-count'),wordCount=$('picture-word-count');
+if(!editor||!results||!root.PicScribeAssist)return;
+const create=(tag,value,cls)=>{const e=document.createElement(tag);if(value!==undefined)e.textContent=value;if(cls)e.className=cls;return e;};
+const button=(label,fn)=>{const b=create('button',label);b.type='button';b.addEventListener('click',fn);return b;};
+const read=()=>editor.innerText||'';
+const issueKey=x=>[x.id||x.note,x.start,x.original,x.replacement].join('|');
+const categories=['すべて','文法','スペル','語法','表記','表現'];
+let current='すべて',ignored=new Set(),last=null,timer=null,composing=false,internal=false,manual=false;
+function updateWords(){wordCount.textContent=(read().match(/[A-Za-z0-9]+(?:['’.-][A-Za-z0-9]+)*/g)||[]).length+' words';}
+function write(next,caret){
+ internal=true;
+ try{
+  editor.textContent=next;
+  editor.focus({preventScroll:true});
+  if(typeof restoreCaretPosition==='function')restoreCaretPosition(editor,Math.min(caret,next.length));
+  editor.dispatchEvent(new Event('input',{bubbles:true}));
+ }finally{internal=false;}
+ updateWords();
+}
+function refresh(final=manual){
+ clearTimeout(timer);
+ if(composing)return;
+ const snapshot=read();
+ updateWords();
+ const enabled=live.checked||final;
+ const all=enabled?root.PicScribeAssist.findIssues(snapshot,snapshot.length,{final,limit:100}).filter(x=>!ignored.has(issueKey(x))).sort((a,b)=>a.start-b.start):[];
+ count.textContent=enabled?'校正候補 '+all.length+' 件':'ライブ校正 OFF';
+ filters.replaceChildren();
+ for(const c of categories){
+  const n=c==='すべて'?all.length:all.filter(x=>(x.category||'文法')===c).length;
+  const b=button(c+' '+n,()=>{current=c;refresh(final);});
+  b.setAttribute('aria-pressed',String(c===current));filters.append(b);
+ }
+ const shown=current==='すべて'?all:all.filter(x=>(x.category||'文法')===current);
+ results.replaceChildren();
+ if(!enabled)results.append(create('p','ライブ校正をオンにするか、「文章を確認」を押してください。','picture-proof-empty'));
+ else if(!snapshot.trim())results.append(create('p','英文を書くと、登録ルールと照合して修正候補を表示します。','picture-proof-empty'));
+ else if(!shown.length)results.append(create('p',all.length?'このカテゴリの候補はありません。':'現在の登録ルールでは候補が見つかりませんでした。文法が完全に正しいことを保証するものではありません。','picture-proof-empty'));
+ for(const x of shown){
+  const card=create('article',undefined,'picture-proof-card');card.dataset.category=x.category||'文法';
+  card.append(create('small',(x.category||'文法')+(x.level?' · '+x.level:'')+(x.confidence==='advice'?' · 表現候補':' · 確認')));
+  const diff=create('div',undefined,'picture-proof-diff');diff.append(create('del',x.original),create('span','→'),create('strong',x.replacement));card.append(diff,create('small',x.note));
+  const actions=create('footer');
+  const accept=button('修正する',()=>{
+    if(editor.contentEditable==='false'||read()!==snapshot||snapshot.slice(x.start,x.end)!==x.original){refresh();return;}
+    const next=snapshot.slice(0,x.start)+x.replacement+snapshot.slice(x.end);
+    last={before:snapshot,after:next,caret:x.start+x.original.length};
+    write(next,x.start+x.replacement.length);refresh(true);
+  });accept.setAttribute('aria-label',x.original+' を '+x.replacement+' に修正');
+  actions.append(accept,button('今回は無視',()=>{if(read()!==snapshot){refresh();return;}ignored.add(issueKey(x));refresh(final);}));
+  card.append(actions);results.append(card);
+ }
+ undo.disabled=!last||snapshot!==last.after||editor.contentEditable==='false';
+}
+editor.addEventListener('compositionstart',()=>{composing=true;clearTimeout(timer);});
+editor.addEventListener('compositionend',()=>{composing=false;refresh();});
+editor.addEventListener('input',()=>{
+ updateWords();if(!internal){last=null;ignored.clear();manual=false;}
+ clearTimeout(timer);if(composing)return;timer=setTimeout(()=>refresh(),180);
+});
+live.addEventListener('change',()=>{manual=false;refresh(false);});
+$('picture-proof-check').addEventListener('click',()=>{manual=true;refresh(true);});
+undo.addEventListener('click',()=>{if(last&&read()===last.after){const a=last;last=null;write(a.before,a.caret);refresh(true);}});
+$('submit-btn').addEventListener('click',()=>{manual=true;refresh(true);});
+$('close-finish-modal-btn')?.addEventListener('click',()=>setTimeout(()=>refresh(true),0));
+root.PicScribePhotoProof={reset(){
+ clearTimeout(timer);current='すべて';ignored.clear();last=null;manual=false;composing=false;
+ const card=Array.from(document.querySelectorAll('[data-scene]')).find(c=>c.dataset.scene===root.currentSceneId);
+ $('picture-scene-title').textContent=card?.querySelector('.image-card-title')?.textContent||'写真描写';
+ $('target-image').alt=$('picture-scene-title').textContent;
+ refresh(false);
+}};
+refresh(false);
+})(window);
