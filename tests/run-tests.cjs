@@ -1,4 +1,5 @@
 const assert=require('node:assert/strict');
+require('./proof-tests.cjs');
 const fs=require('node:fs');
 const {resolve,extname}=require('node:path');
 const http=require('node:http');
@@ -298,6 +299,23 @@ assert.equal(new Set(lessons.map(l=>l.id)).size,lessons.length);
     assert.equal(await page.locator('[data-scene]').count(),35);
     await page.locator('[data-scene="cafe"]').click();
     await page.locator('.gist-btn').click();await page.locator('#hint-content .f-tag-wrapper').first().waitFor();
+    await page.locator('#user-input').fill('She are drinking coffee. I want to become a musican.');
+    await page.locator('#picture-proof-results').getByText('are',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'are を is に修正',exact:true}).click();
+    assert.match(await page.locator('#user-input').innerText(),/She is drinking coffee/);
+    await page.locator('#picture-proof-undo').click();
+    assert.match(await page.locator('#user-input').innerText(),/She are drinking coffee/);
+    await page.locator('#picture-proof-live').uncheck();
+    assert.match(await page.locator('#picture-proof-count').innerText(),/OFF/);
+    await page.locator('#picture-proof-check').click();
+    assert.match(await page.locator('#picture-proof-results').innerText(),/musican/);
+    await page.locator('#picture-proof-live').check();
+    for(const viewport of [{width:1440,height:900},{width:1024,height:768},{width:390,height:844}]){
+      await page.setViewportSize(viewport);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'picture mode horizontal overflow');
+      const box=await page.locator('#user-input').boundingBox();assert(box.height>=300&&box.width>=250,'usable picture editor');
+    }
+    await page.setViewportSize({width:1440,height:900});
     await page.locator('#user-input').fill('<img src=x onerror=window.pwned=1> A woman is drinking coffee.');
     assert.equal(await page.locator('#user-input img').count(),0);assert.equal(await page.evaluate(()=>window.pwned),undefined);
     await page.locator('#dict-search-input').fill('coffee');await page.locator('#dict-suggestions li').first().waitFor();

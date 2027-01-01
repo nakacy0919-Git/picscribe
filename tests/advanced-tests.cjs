@@ -1,0 +1,37 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const D=require('../js/navigator/advanced-data'),A=require('../js/navigator/advanced-engine'),P=require('../js/navigator/proof-engine');
+let passed=0;
+const test=(condition,msg)=>{assert(condition,msg);passed++;};
+const hit=(s,a,b)=>test(A.grammar(s,{final:true}).some(x=>x.original===a&&x.replacement===b),s+' => '+a+' / '+b+' '+JSON.stringify(A.grammar(s,{final:true})));
+for(const r of D.phrases){
+ const s=r.source+'.';hit(s,r.source,r.replacement);
+}
+for(const [word,plural] of D.nouns)for(const q of ['two','three','many','several'])hit('I have '+q+' '+word+'.',word,plural);
+for(const w of D.vowelArticle)hit('I have a '+w+'.','a','an');
+for(const w of D.consonantArticle)hit('I have an '+w+'.','an','a');
+for(const [s,a,b] of [['A young woman drink coffee.','drink','drinks'],['She enjoys to play tennis.','to play','playing'],['There is two books.','is','are'],['These book are nice.','book','books'],['Every students is here.','students','student'],['She wants to goes home.','goes','go'],['I used to went there.','went','go'],['They often plays soccer.','plays','play'],['A tall boy are here.','are','is']])hit(s,a,b);
+for(const s of ['A woman is drinking coffee.','I have two student leaders.','We suggest he play.','A university is nearby.','I waited an hour.','There are two books.','She enjoys playing tennis.','I want to go.','They read every day.','The book was written by her.','Two school buses arrived.','It was an historic day.'])test(!A.grammar(s,{final:true}).length,s);
+for(const s of ['A young woman drink coffee.','I have many student in my class.','She enjoys to play tennis.'])test(P.check(s,{final:true}).some(x=>x.id.startsWith('v2-')),s);
+test(!A.grammar('I have two student',{final:false}).length,'incomplete typing');
+test(A.grammar('I have two student',{final:true}).length===1,'final typing');
+test(A.contextual('good','This is a good idea.')[0].meaning.includes('有益'),'idea context');
+test(A.contextual('good','This is good food.')[0].meaning.includes('おいしい'),'food context');
+test(A.analyze('A young woman is drinking coffee.').clauses[0].verb==='is drinking','progressive structure');
+test(A.rewrite('Because I was tired, I went home.','構文変換')[0].text==='I went home because I was tired.','clause reorder');
+test(A.rewrite('The book was written by her.','構文変換')[0].text==='She wrote the book.','passive');
+test(A.rewrite('She wrote the book.','構文変換')[0].text==='The book was written by her.','active');
+test(A.rewrite('I study in order to learn.','簡潔')[0].text==='I study to learn.','concise');
+test(!A.rewrite('I like cats.','構文変換').length,'no arbitrary rewrite');
+for(const r of D.rewrites)test(A.rewrite(r.source+'.',r.mode).some(x=>x.text===r.replacement+'.'),r.source);
+const dir=path.join(__dirname,'../public/lexicon/v1'),load=f=>JSON.parse(fs.readFileSync(path.join(dir,f),'utf8'));
+const M=load('manifest.json');test(M.lemmas>=140000&&M.synsets>=110000&&M.wordSensePairs>=200000&&M.spellingEntries>=49000,'dataset counts');
+test(M.shards.length>500&&M.shards.every(s=>fs.existsSync(path.join(dir,s+'.json'))),'dictionary shards');
+test(load('go.json').good.length>10,'good multiple meanings');
+test(load('ba.json').bank.some(x=>x[0]==='n')&&load('ba.json').bank.some(x=>x[0]==='v'),'bank polysemy');
+test(load('ha.json').happy.some(x=>x[3].includes('unhappy')),'antonyms');
+const mask=load('pos-index.json');test((mask.bank&3)===3,'POS lookup');
+test(A.analyze('The bank is closed.',mask).tokens[1].pos.includes('名詞'),'POS inference');
+const nspell=require('nspell'),spell=nspell(fs.readFileSync(path.join(dir,'index.aff')),fs.readFileSync(path.join(dir,'index.dic')));
+test(spell.correct('beautiful')&&!spell.correct('beautifull')&&spell.suggest('beautifull').includes('beautiful'),'Hunspell dictionary');
+console.log('PASS',passed,'advanced cases',A.stats,'WordNet:',M.lemmas,'lemmas');

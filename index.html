@@ -11,6 +11,10 @@
     <link rel="stylesheet" href="css/journey.css">
     <link rel="stylesheet" href="css/brand.css">
     <link rel="stylesheet" href="css/live-writing.css">
+    <link rel="stylesheet" href="css/picture.css">
+    <link rel="stylesheet" href="css/advanced-writing.css">
+    <link rel="stylesheet" href="css/inline-proof.css">
+    <link rel="stylesheet" href="css/writing-sounds.css">
 </head>
 <body>
     <!-- 🔽 オープニングアニメーション（スプラッシュ画面） 🔽 -->
@@ -435,32 +439,13 @@
         </section>
 
         <!-- 🔽 プレイ画面（初期状態では非表示） 🔽 -->
-        <div id="game-container" class="app-body-layout hidden" style="position: relative; overflow: visible;">
-            
-            <!-- 🌟 紫枠の位置に移動した「← 戻る」ボタン 🌟 -->
-            <button id="back-to-home-btn" class="back-btn" style="position: absolute; left: -95px; top: 0; width: 80px; padding: 10px 0; display: flex; justify-content: center; background: white; border: 2px solid #cbd5e1; border-radius: 8px; font-size: 13px; font-weight: bold; color: #475569; text-align: center; cursor: pointer; box-shadow: 0 4px 6px rgba(0,0,0,0.05); z-index: 50;">← 戻る</button>
-
-            <!-- 🌟 左サイドバー 🌟 -->
-            <div class="left-sidebar" id="left-sidebar" style="flex: 0 0 340px;">
-                <div class="dashboard-panel combined-hint-panel" style="flex: 1; display: flex; flex-direction: column;">
-                    <div id="hint-panel" class="hint-sidebar-section">
-                        <div class="hint-header">
-                            <h3 id="hint-title">💡 Hint Area</h3>
-                        </div>
-                        <div id="hint-content">
-                            <p class="hint-placeholder">右のFocusボタン（Main Gist / Setting / Mood）のいずれかを押すと、画像の描写ヒント枠が表示されます。</p>
-                        </div>
-                    </div>
-                </div>
-            </div> <!-- ⛔ 左サイドバーの終了タグ -->
-
-            <!-- 🌟 リサイズバー（ピンクの線になる部分） 🌟 -->
-            <div class="resizer" id="dragMe"></div>
-
-            <!-- 🌟 右メインコンテンツ 🌟 -->
+        <div id="game-container" class="app-body-layout hidden">
+            <header class="picture-topbar">
+                <button id="back-to-home-btn" type="button" class="back-btn">← 戻る</button>
+                <div><span class="picture-kicker">PicScribe · Picture Adventure</span><h1 id="picture-scene-title">写真描写</h1></div>
+                <span class="picture-top-meta">Writing practice</span>
+            </header>
             <div class="main-content">
-                
-                <!-- 司令塔（Coverage Rate ＆ Focus Areas） -->
                 <div id="step-assistant-panel" class="dashboard-panel assistant-panel" style="padding: 20px; display: flex; align-items: center; gap: 35px;">
                     
                     <!-- 🌟 左側：拡大した Coverage Rate 🌟 -->
@@ -511,28 +496,37 @@
                     </div>
                 </div>
 
-                <!-- プレイエリア（画像 ＆ 入力欄） -->
+
                 <div class="play-area">
-                    <div id="image-area-wrapper">
+                    <section id="image-area-wrapper" aria-label="写真と描写ヒント">
+                        <div class="picture-photo-heading"><h2>Observe the photo</h2><span>観察する</span></div>
                         <div id="image-area">
-                            <img id="target-image" src="" alt="Target Image">
+                            <img id="target-image" src="" alt="描写する写真">
                             <div id="effect-container"></div>
                             <div id="overlays-container"></div>
                         </div>
+            <div class="left-sidebar" id="left-sidebar" >
+                <div class="dashboard-panel combined-hint-panel" style="flex: 1; display: flex; flex-direction: column;">
+                    <div id="hint-panel" class="hint-sidebar-section">
+                        <div class="hint-header">
+                            <h3 id="hint-title">💡 Hint Area</h3>
+                        </div>
+                        <div id="hint-content">
+                            <p class="hint-placeholder">Focus Areas を選ぶと、写真の着目点と英語表現のヒントが表示されます。</p>
+                        </div>
                     </div>
+                </div>
+            </div> <!-- ⛔ 左サイドバーの終了タグ -->
 
+
+                    </section>
                     <div id="input-area-wrapper">
-                        <div id="dictionary-widget">
-                            <div class="search-icon">🔍</div>
-                            <input type="text" id="dict-search-input" maxlength="64" placeholder="Search dictionary (En/Ja)..." autocomplete="off">
-                            <ul id="dict-suggestions" class="hidden"></ul>
-                        </div>
-
-                        <div id="user-input" contenteditable="plaintext-only" spellcheck="true" lang="en" placeholder="Type your description here... (e.g. A young woman is drinking coffee...)"></div>
+                        <div class="picture-editor-heading"><div><h2>My description</h2><p>写真を見ながら、自分の言葉で描写しよう。</p></div><span id="picture-word-count" aria-live="off">0 words</span></div>
+                        <div id="user-input" contenteditable="plaintext-only" spellcheck="true" lang="en" role="textbox" aria-label="写真の英文描写" aria-multiline="true" placeholder="Start writing your description… (Who? What? Where?)"></div>
                         <div id="live-feedback-box" style="display: none; margin-top: 10px; margin-bottom: 15px; padding: 12px 16px; background-color: #fff1f2; border-left: 4px solid #f43f5e; border-radius: 4px; font-size: 13.5px; color: #881337; line-height: 1.5; box-shadow: rgba(0, 0, 0, 0.05) 0px 2px 4px;"></div>
-                        <div class="action-buttons-wrapper">
+                        <div class="picture-editor-footer"><span>入力内容は端末内でチェックされます。</span><div class="action-buttons-wrapper">
                             <button id="submit-btn">Finish & Check</button>
-                        </div>
+                        </div></div>
                         
                         <div id="result-area" class="hidden">
                             <h2 id="feedback-msg"></h2>
@@ -543,10 +537,26 @@
                             <button id="retry-btn">Try Another</button>
                         </div>
                     </div>
+
+                    <aside class="picture-proof" aria-label="Writing Navigator">
+                        <div class="picture-proof-heading"><div><h2>Writing Navigator</h2><p>緑の下線から修正・表現候補を確認</p></div><label class="picture-live"><input id="picture-proof-live" type="checkbox" checked> LIVE</label></div>
+                        <div id="dictionary-widget">
+                            <div class="search-icon">🔍</div>
+                            <input type="text" id="dict-search-input" maxlength="64" placeholder="Search dictionary (En/Ja)..." autocomplete="off">
+                            <ul id="dict-suggestions" class="hidden"></ul>
+                        </div>
+
+
+                        <div class="picture-proof-toolbar"><strong id="picture-proof-count">校正候補</strong><button type="button" id="picture-proof-check">文章を確認</button></div>
+                        <div id="picture-proof-filters" class="picture-proof-filters" role="group" aria-label="校正カテゴリ"></div>
+                        <div id="picture-proof-results" class="picture-proof-results" aria-live="polite"></div>
+                        <div class="picture-proof-actions"><button type="button" id="picture-proof-undo" disabled>直前の修正を戻す</button></div>
+                        <small class="picture-proof-note">校正は登録ルールとの照合です。候補の採用は自分で判断してください。</small>
+                    </aside>
                 </div>
-            </div> <!-- ⛔ 右メインコンテンツの終了タグ -->
-        </div> <!-- ⛔ game-container の終了タグ -->
-        
+            </div>
+        </div>
+
         <!-- 辞書詳細ポップアップ -->
         <div id="dict-modal" class="hidden">
             <div class="dict-modal-content">
@@ -713,7 +723,22 @@
     <script src="js/navigator/topics.js" defer></script>
     <script src="js/navigator/language.js" defer></script>
     <script src="js/navigator/live.js" defer></script>
+    <script src="js/navigator/proof-data.js" defer></script>
+    <script src="js/navigator/advanced-data.js" defer></script>
+    <script src="js/navigator/verb-morphology.js" defer></script>
+    <script src="js/navigator/advanced-engine.js" defer></script>
+    <script src="js/navigator/learner-data.js" defer></script>
+    <script src="js/navigator/learner-engine.js" defer></script>
+    <script src="js/navigator/context-grammar.js" defer></script>
+    <script src="js/navigator/writing-advice.js" defer></script>
+    <script src="js/navigator/nominal-grammar.js" defer></script>
+    <script src="js/navigator/proof-engine.js" defer></script>
     <script src="js/navigator/assist.js" defer></script>
+    <script src="js/navigator/lexicon.js" defer></script>
+    <script src="js/navigator/writing-sounds.js" defer></script>
+    <script src="js/navigator/inline-proof.js" defer></script>
+    <script src="js/navigator/advanced-ui.js" defer></script>
+    <script src="js/navigator/photo-proof.js" defer></script>
     <script src="js/navigator/coach.js" defer></script>
     <script src="js/journey.js" defer></script>
     <script src="js/writing-studio.js" defer></script>

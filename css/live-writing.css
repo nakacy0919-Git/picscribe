@@ -303,3 +303,13 @@ body:has(#writing-studio:not(.hidden)) #app-wrapper{max-width:none;width:100%}
 @media(max-width:899px){.wn-panel.wn-search-active .wn-ask-list{grid-template-columns:minmax(0,1fr)}}
 .wn-ask-list{grid-auto-rows:max-content}
 @media(max-width:899px){.ws-live-notebook .ws-footer{position:static;background:transparent}}
+/* Explicit review complements the live, non-blocking notebook check. */
+.wn-proof-summary{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:6px 10px;border:1px solid #d6e2d4;border-radius:8px;background:#f1f6eb;color:#315c49;font-size:12px}
+.wn-proof-check,.wn-proof-apply{font:inherit;font-weight:700;border:1px solid #c7d9c9;background:white;border-radius:7px;color:#285344;padding:7px 10px;cursor:pointer}
+.wn-proof-detail{display:grid;gap:7px;max-height:320px;overflow:auto;padding:8px;border:1px solid #d6e2d4;border-radius:8px;background:#f9faf5;font-size:12px}
+.wn-proof-detail[hidden]{display:none!important}
+.wn-proof-card{display:grid;gap:5px;padding:8px;border:1px solid #e3ded0;border-radius:8px;background:white;overflow-wrap:anywhere}
+.wn-proof-card small{color:#62796a;font-size:12px}
+.wn-proof-diff{display:flex;flex-wrap:wrap;gap:5px;align-items:center;font-size:15px}
+.wn-proof-diff del{color:#a75b48}.wn-proof-diff strong{color:#2b684e}
+.wn-proof-apply{justify-self:end}

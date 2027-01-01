@@ -89,7 +89,7 @@ function initGame(sceneId = 'cafe') {
 
     // 初期状態の案内文をアップデート
     const hintContent = document.getElementById('hint-content');
-    if (hintContent) hintContent.innerHTML = '<p class="hint-placeholder" style="margin-top: 30px;">右のFocusボタン（Main Gist / Setting / Mood）のいずれかを押すと、画像の描写ヒント枠が表示されます。</p>';
+    if (hintContent) hintContent.innerHTML = '<p class="hint-placeholder" >Focus Areas を選ぶと、写真の着目点と英語表現のヒントが表示されます。</p>';
     const hintTitle = document.getElementById('hint-title');
     if (hintTitle) hintTitle.textContent = "💡 Hint Area";
 
@@ -104,8 +104,10 @@ function initGame(sceneId = 'cafe') {
     // UI更新関数の呼び出し
     if (typeof updateGlowAndButtons === 'function') updateGlowAndButtons();
 
+    window.PicScribePhotoProof?.reset();
+
     // 少し待ってからフォーカスを当てる（画面遷移時のバグ防止）
     setTimeout(() => {
-        if (userInput) userInput.focus();
+        if (userInput && matchMedia("(pointer:fine)").matches) userInput.focus({preventScroll:true});
     }, 100);
 }

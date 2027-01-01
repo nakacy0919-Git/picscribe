@@ -1,0 +1,32 @@
+.wn-advanced{min-width:0;border:1px solid #d6e3d9;border-radius:10px;background:#f5f8f2;padding:9px 10px;color:#24483b}
+.wn-advanced summary{font-weight:750;font-size:13px;cursor:pointer;line-height:1.6}
+.wn-advanced[open] summary{margin-bottom:9px}
+.wn-advanced-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:8px}
+.wn-advanced button,.wn-advanced input,.wn-advanced select{font:inherit;min-width:0;font-size:12px;border:1px solid #cddad0;border-radius:7px;background:#fff;color:#285244;padding:7px 8px;line-height:1.4}
+.wn-advanced button{cursor:pointer;font-weight:650}
+.wn-advanced button[aria-pressed=true]{background:#285a49;color:#fff;border-color:#285a49}
+.wn-advanced button:focus-visible,.wn-advanced input:focus-visible,.wn-advanced select:focus-visible{outline:2px solid #3b8168;outline-offset:2px}
+.wn-advanced-body{display:grid;gap:7px}
+.wn-advanced-body p,.wn-advanced-status,.wn-advanced-card p{font-size:12px;line-height:1.55;margin:0;color:#4f6b5d;overflow-wrap:anywhere}
+.wn-advanced-search{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px}
+.wn-advanced-status:not(:empty){margin:8px 0;font-size:11px}
+.wn-advanced-results{display:grid;gap:6px;max-height:350px;overflow:auto;overscroll-behavior:contain}
+.wn-advanced-results>div{min-width:0}
+.wn-advanced-card{padding:8px;margin:0 0 5px;border:1px solid #dce6dc;border-radius:8px;background:#fff;display:grid;gap:5px;overflow-wrap:anywhere}
+.wn-advanced-card>strong,.wn-advanced-subhead{font-size:13px;color:#2c5646;margin:0}
+.wn-advanced-card small{font-size:11px;line-height:1.4;color:#65796d}
+.wn-advanced-chips,.wn-advanced-pos{display:flex;flex-wrap:wrap;gap:5px}
+.wn-advanced-chips span,.wn-advanced-pos>div{padding:5px 7px;border:1px solid #d9e4da;border-radius:6px;background:#eef4eb;font-size:12px}
+.wn-advanced-pos>div{display:grid;gap:2px}
+.wn-advanced-pos small{font-size:10px;color:#536f5f}
+.wn-advanced-source{display:flex;gap:8px;flex-wrap:wrap;padding-top:7px;border-top:1px solid #dce6dc;margin-top:7px}
+.wn-advanced-source a{font-size:10px;color:#426b5a;text-decoration:underline}
+@media(min-width:1151px) and (min-height:720px){
+ #game-container .play-area{height:max(490px,calc(100dvh - 245px));min-height:0;flex:none}
+ #game-container #image-area-wrapper,#game-container #input-area-wrapper,#game-container .picture-proof{min-height:0;max-height:100%;overflow:auto;overscroll-behavior:contain}
+ #game-container #user-input{min-height:220px;overflow:auto;overscroll-behavior:contain}
+ #game-container #image-area{flex:none}
+ #game-container .picture-proof>*{flex-shrink:0}
+ #game-container .picture-proof-results{min-height:0;max-height:270px}
+ #game-container .picture-proof-actions{margin-top:0}
+}

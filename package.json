@@ -1,0 +1,18 @@
+{
+  "name": "picscribe",
+  "version": "1.2.0",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-lexicon.cjs",
+    "test": "node tests/proof-tests.cjs && node tests/advanced-tests.cjs && node tests/learner-tests.cjs && node tests/morphology-tests.cjs && node tests/advice-tests.cjs && node tests/nominal-tests.cjs && node tests/sound-tests.cjs"
+  },
+  "dependencies": {
+    "dictionary-en": "4.0.0",
+    "dictionary-en-gb": "3.0.0",
+    "nspell": "2.1.5",
+    "wordnet-db": "3.1.14"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
