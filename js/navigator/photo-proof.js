@@ -94,7 +94,7 @@ const advancedPanel=root.PicScribeAdvancedUI?.mount(editor.closest('.play-area')
  snapshot:()=>{const value=read();return {value,start:Math.min(selection.start,value.length),end:Math.min(selection.end,value.length)};},
  apply:(snap,a,b,v)=>{if(editor.contentEditable==='false'||read()!==snap.value)return false;const next=snap.value.slice(0,a)+v+snap.value.slice(b);last={before:snap.value,after:next,caret:b};sounds?.accepted(editor);write(next,a+v.length);refresh(true);return true;}
 });
-if(advancedPanel)filters.before(advancedPanel);
+if(advancedPanel){const quick=button('選択範囲・文を書き換え',()=>advancedPanel.openRewrite());quick.className='wn-rewrite-shortcut';filters.before(quick,advancedPanel);}
 inlineProof=root.PicScribeInlineProof?.mount(editor,{
  read,enabled:()=>live.checked,
  apply:adoptIssue,

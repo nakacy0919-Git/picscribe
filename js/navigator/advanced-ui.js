@@ -1,7 +1,7 @@
 /* Shared local assistant panel, independent of editor type. */
 (function(root){
 'use strict';
-const A=root.PicScribeAdvanced,L=root.PicScribeLexicon,W=root.PicScribeWritingAdvice;
+const A=root.PicScribeAdvanced,L=root.PicScribeLexicon,W=root.PicScribeWritingAdvice,R=root.PicScribeRewrite;
 if(!A||!L)return;
 const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e;};
 const btn=(txt,fn)=>{const b=el('button',txt);b.type='button';b.addEventListener('click',fn);return b;};
@@ -29,15 +29,15 @@ function mount(host,adapter){
  const tabs=el('div',null,'wn-advanced-tabs'),box=el('div',null,'wn-advanced-body'),status=el('p',null,'wn-advanced-status'),result=el('div',null,'wn-advanced-results');
  status.setAttribute('role','status');details.append(tabs,box,status,result);
  const source=el('div',null,'wn-advanced-source');for(const [label,file] of [['WordNet 3.1','WORDNET-LICENSE.txt'],['米語辞書','SPELLING-LICENSE.txt'],['英語辞書（英国）','SPELLING-GB-LICENSE.txt'],['その他ライセンス','THIRD-PARTY.txt']]){const a=el('a',label);a.href=L.license(file);a.target='_blank';a.rel='noopener';source.append(a);}details.append(source);host.append(details);
- let mode='語彙',seq=0;
+ let mode='語彙',seq=0,rewriteGenerate=null;
  const modes=['語彙','文構造','書き換え','スペル'];
  const message=t=>status.textContent=t;
  const card=(label,body)=>{const c=el('div',null,'wn-advanced-card');c.append(el('strong',label));if(body)c.append(el('p',body));result.append(c);return c;};
  function adopt(snap,a,b,v){if(adapter.apply(snap,a,b,v)){seq++;result.replaceChildren();message('採用しました。必要なら、もう一度確認してください。');}else message('英文が変わったため、もう一度検索・分析してください。');}
  function chips(c,words,snap,t,canApply=true){const line=el('div',null,'wn-advanced-chips');for(const w of words.slice(0,12)){if(!w||w.toLowerCase()===t?.text.toLowerCase())continue;line.append(t&&canApply?btn(w,()=>adopt(snap,t.start,t.end,casing(t.text,w))):el('span',w));}if(line.childNodes.length)c.append(line);}
  function switchTo(next){
-  mode=next;seq++;tabs.replaceChildren();box.replaceChildren();result.replaceChildren();message('');
-  for(const k of modes){const b=btn(k,()=>switchTo(k));b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);}
+  mode=next;seq++;rewriteGenerate=null;details.classList.toggle('wn-rewrite-open',next==='書き換え');tabs.replaceChildren();box.replaceChildren();result.replaceChildren();message('');
+  for(const k of modes){const b=btn(k,()=>{switchTo(k);if(k==='書き換え'&&adapter.snapshot().start<adapter.snapshot().end)rewriteGenerate?.();});b.setAttribute('aria-pressed',String(k===mode));tabs.append(b);}
   if(mode==='語彙'){
    const form=el('form',null,'wn-advanced-search'),q=el('input');q.type='search';q.placeholder='英単語（例：good）';q.maxLength=80;q.setAttribute('aria-label','英単語検索');
    const go=btn('検索',()=>{});go.type='submit';form.append(q,go);box.append(form,btn('選択した単語を調べる',()=>{const t=targetWord(adapter.snapshot());q.value=t?.text||'';search();}));
@@ -74,17 +74,61 @@ function mount(host,adapter){
     message('品詞・主語・動詞の推定です。複雑な構文は未判定になることがあります。');
    }));
   }else if(mode==='書き換え'){
-   box.append(el('p','選択範囲、またはカーソル位置の1文を対象にします。'));
-   const select=el('select');select.setAttribute('aria-label','書き換えの種類');for(const k of ['パラフレーズ','自然な表現','簡潔','やさしく','フォーマル','構文変換']){const o=el('option',k);o.value=k;select.append(o);}
-   box.append(select,btn('書き換え候補を作る',()=>{
-    seq++;const snap=adapter.snapshot(),r=sentence(snap);result.replaceChildren();
-    if(!r.text.trim()){message('先に英文を書いてください。');return;}
-    if(r.text.length>1500){message('1,500文字以内の文を選択してください。');return;}
-    const out=[...(W?.rewrite(r.text,select.value)||[]),...A.rewrite(r.text,select.value)].filter((x,i,a)=>a.findIndex(y=>y.text===x.text)===i).slice(0,8);if(!out.length){message('登録パターンに合う書き換え候補はありません。');return;}
-    card('元の英文',r.text);
-    for(const x of out){const c=card('書き換え候補',x.text);c.append(el('small',x.note),btn('この候補を採用',()=>adopt(snap,r.start,r.end,x.text)));}
-    message('ルールベースの候補です。意味とニュアンスを確認して採用してください。');
-   }));
+   box.append(el('p','選択した語句・文・段落を比較して、意味に合う候補を選べます。'));
+   const select=el('select');select.setAttribute('aria-label','書き換えの種類');for(const k of R?.modes||['パラフレーズ','自然な表現','簡潔','やさしく','フォーマル','構文変換']){const o=el('option',k);o.value=k;select.append(o);}
+   let current=null;
+   const fresh=()=>{const snap=adapter.snapshot(),r=sentence(snap);render({snap,r,text:r.text,trail:[]});};
+   rewriteGenerate=fresh;
+   box.append(select,btn('書き換え候補を作る',fresh));
+   select.addEventListener('change',()=>{if(current&&current.snap.value===adapter.snapshot().value)render(current);else fresh();});
+   async function render(state){
+    current=state;const id=++seq,{snap,r,text,trail}=state;result.replaceChildren();details.classList.add('wn-rewrite-open');
+    if(!text.trim()){message('先に英文を書いてください。');return;}
+    if(text.length>1500){message('1,500文字以内で選択してください。');return;}
+    const original=card('元の選択範囲',r.text);original.classList.add('wn-rewrite-source');
+    if(trail.length){const c=card('比較中の候補',text);c.append(el('small','元の英文は採用するまで変わりません。'),btn('一つ前の候補へ戻る',()=>render({...state,text:trail.at(-1).text,trail:trail.slice(0,-1)})));}
+    const seen=new Set([text,...trail.map(x=>x.text)]);
+    const out=(R?.rewrite(text,select.value)||[]).filter(x=>!seen.has(x.text));
+    function renderCandidate(x){
+     const c=card(x.label||x.mode||'書き換え候補');c.classList.add('wn-rewrite-card');
+     if(x.mode&&x.mode!==x.label)c.append(el('small',x.mode,'wn-rewrite-type'));
+     c.append(el('p',x.text,'wn-rewrite-sentence'));
+     if(x.note)c.append(el('p',x.note,'wn-rewrite-explain'));
+     if(x.nuance&&x.nuance!==x.note)c.append(el('p','ニュアンス：'+x.nuance,'wn-rewrite-nuance'));
+     if(trail.length)c.append(el('small','比較中の候補からの変化です。採用すると元の選択範囲全体が置き換わります。'));
+     const actions=el('div',null,'wn-rewrite-actions');
+     const use=btn('この候補を採用',()=>{
+      const note=[...trail.map(t=>t.note),x.note,x.nuance].filter(Boolean).join(' ');
+      if(adapter.apply(snap,r.start,r.end,x.text,note)){seq++;current=null;result.replaceChildren();message('書き換えました。必要に応じて元に戻せます。');
+       const next=adapter.snapshot(),range={start:r.start,end:r.start+x.text.length,text:x.text};
+       result.append(btn('今の表現からさらに書き換える',()=>{if(adapter.snapshot().value!==next.value){fresh();return;}render({snap:next,r:range,text:x.text,trail:[]});}));
+      }else{current=null;result.replaceChildren();message('英文が変わったため、もう一度選択して候補を作ってください。');}
+     });use.classList.add('wn-rewrite-apply');
+     actions.append(use,btn('さらに言い換える',()=>render({...state,text:x.text,trail:[...trail,{text,note:x.note+' '+(x.nuance||'')}]})));c.append(actions);
+    }
+    out.slice(0,5).forEach(renderCandidate);
+    if(out.length>5){const more=btn('他の候補も見る（'+(out.length-5)+'件）',()=>{more.remove();out.slice(5).forEach(renderCandidate);});result.append(more);}
+    // Contextual dictionary alternatives for a selected whole word. Do not blindly substitute inside a sentence.
+    if(/^[A-Za-z][A-Za-z'-]*$/.test(text.trim())){
+     const word=text.trim(),lead=text.match(/^\s*/)[0],tail=text.match(/\s*$/)[0];
+     const context=state.snap.value.slice(Math.max(0,r.start-180),Math.min(state.snap.value.length,r.end+180));
+     const senses=A.contextual(word,context),used=new Set([word.toLowerCase(),...out.map(x=>x.text.trim().toLowerCase())]);
+     for(const sense of senses.slice(0,3))for(const alternative of sense.alternatives.slice(0,3)){
+      if(used.has(alternative.toLowerCase()))continue;used.add(alternative.toLowerCase());renderCandidate({text:lead+casing(word,alternative)+tail,label:sense.meaning,mode:'文脈語彙',note:'意味：'+sense.meaning+'。用例：'+sense.example,nuance:'品詞・語義・語形が元の文に合う場合に使えます。'});
+     }
+     if(!used.size||used.size<=1){
+      message('辞書から語義別の候補を検索しています…');
+      try{const data=await L.lookup(word);if(id!==seq||!details.isConnected)return;
+       if(data.word===word.toLowerCase())for(const [pos,meaning,syn] of data.senses.slice(0,4))for(const alternative of syn.slice(0,2)){
+        if(used.has(alternative.toLowerCase()))continue;used.add(alternative.toLowerCase());renderCandidate({text:lead+casing(word,alternative)+tail,label:names[pos]||pos,mode:'辞書の類義語',note:'語義（英語）：'+meaning,nuance:'この語義で使う場合の候補です。日本語の詳しいニュアンスは未登録なので、意味と文法を確認してください。'});
+       }
+      }catch(e){}
+     }
+    }
+    if(id!==seq)return;
+    if(!result.querySelector('.wn-rewrite-card'))message('この範囲について、意味を保てる書き換え候補は見つかりませんでした。一部の語句を選ぶか、別の書き換え種類を試してください。');
+    else message('意味・ニュアンスを比較して選択してください。書き換えは採用時のみ反映されます。');
+   }
   }else{
    box.append(el('p','米語・英国英語の辞書で確認します。固有名詞や専門語は誤検出することがあります。'),btn('スペルを確認',async()=>{
     const id=++seq,snap=adapter.snapshot(),range=snap.start<snap.end?{start:snap.start,end:snap.end}:{start:0,end:snap.value.length};result.replaceChildren();
@@ -111,6 +155,7 @@ function mount(host,adapter){
   form.addEventListener('submit',e=>{e.preventDefault();const a=source.value.trim(),b=replacement.value.trim(),n=note.value.trim();if(!/[A-Za-z]/.test(a)||!n||a===b){msg.textContent='英語の語句とアドバイスを入力してください。';return;}const current=W.custom();if(current.length>=50){msg.textContent='登録できるのは50件までです。';return;}if(W.saveCustom([...current,{source:a,replacement:b,note:n}])){form.reset();show();msg.textContent='登録しました。入力中に自動で表示します。';}else msg.textContent='保存できませんでした。';});
   custom.append(explanation,form,msg,list);details.append(custom);custom.addEventListener('toggle',()=>{if(custom.open)show();});
  }
+ details.openRewrite=()=>{details.open=true;if(mode!=='書き換え'||!rewriteGenerate)switchTo('書き換え');rewriteGenerate?.();details.scrollIntoView({block:'nearest',behavior:'smooth'});};
  details.addEventListener('toggle',()=>{if(details.open&&!tabs.childNodes.length)switchTo(mode);});return details;
 }
 function renderTips(host,value,options={}){

@@ -52,10 +52,12 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  const proofButton=button('文章を確認',()=>{proofFinal=true;inlineControllers.get(active)?.refresh(true);runLive(true);},'wn-proof-check');
  proofSummary.append(proofCount,proofButton);area.append(proofSummary);
  const proofDetail=text('div',undefined,'wn-proof-detail');proofDetail.hidden=true;area.append(proofDetail);
- root.PicScribeAdvancedUI?.mount(area,{
+ const advancedPanel=root.PicScribeAdvancedUI?.mount(area,{
   snapshot:()=>({value:active.value,start,end,editor:active}),
-  apply:(snap,a,b,v)=>{if(active!==snap.editor||active.value!==snap.value||active.readOnly||active.disabled)return false;const ed=active,before=ed.value;ed.setRangeText(v,a,b,'end');remember(ed);recordAdopt(ed,before,a,b,v,'書き換え・語彙候補');sounds?.accepted(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});return true;}
+  apply:(snap,a,b,v,note)=>{if(active!==snap.editor||active.value!==snap.value||active.readOnly||active.disabled)return false;const ed=active,before=ed.value;ed.setRangeText(v,a,b,'end');remember(ed);recordAdopt(ed,before,a,b,v,note||'書き換え・語彙候補');sounds?.accepted(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});return true;}
  });
+ const rewriteButton=button('文を書き換え',()=>advancedPanel?.openRewrite(),'wn-proof-check wn-rewrite-shortcut');
+ if(advancedPanel)proofButton.before(rewriteButton);
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
  const quick=text('div',undefined,'wn-quick');quick.hidden=true;
@@ -241,6 +243,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   const before=ed.value;ed.setRangeText(issue.replacement,issue.start,issue.end,'preserve');ed.setSelectionRange(pos,pos);remember(ed);recordAdopt(ed,before,issue.start,issue.end,issue.replacement,issue.note);sounds?.accepted(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});status.textContent='修正しました：'+issue.original+' → '+issue.replacement;return true;
  }
  function renderIssues(){
+  rewriteButton.textContent=start<end?'選択範囲を書き換え':'文を書き換え';rewriteButton.disabled=!active.value.trim();
   notice.replaceChildren();const issues=liveEnabled||proofFinal?(inlineControllers.get(active)?.get(proofFinal)||assist.findIssues(active.value,start,{final:proofFinal,limit:100})).sort((a,b)=>Math.abs(start-a.end)-Math.abs(start-b.end)||a.start-b.start):[];notice.hidden=!issues.length;
   const errors=issues.filter(x=>x.confidence!=='advice').length;
   proofCount.textContent=(liveEnabled||proofFinal)?'英文チェック '+errors+' 件 · 提案 '+(issues.length-errors)+' 件':'英文チェック · OFF';

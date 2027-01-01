@@ -30,3 +30,16 @@
  #game-container .picture-proof-results{min-height:0;max-height:270px}
  #game-container .picture-proof-actions{margin-top:0}
 }
+.wn-rewrite-shortcut{font-weight:700;color:#285a49;background:#e7f1e8;border:1px solid #b6d3bf;border-radius:7px;padding:6px 9px;cursor:pointer}
+.wn-rewrite-shortcut:disabled{opacity:.5;cursor:default}
+.wn-rewrite-open .wn-advanced-results{max-height:none;overflow:visible}
+.wn-rewrite-source{background:#e9efe7;border-color:#d2e0d2}
+.wn-rewrite-card{gap:7px;padding:11px}
+.wn-rewrite-card .wn-rewrite-sentence{font-size:16px;font-weight:650;line-height:1.5;color:#173e32;white-space:pre-wrap}
+.wn-rewrite-card .wn-rewrite-explain{color:#526b5e;font-size:12px}
+.wn-rewrite-card .wn-rewrite-nuance{color:#315a45;padding:7px 9px;background:#eff6ee;border-radius:6px;font-size:12px}
+.wn-rewrite-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.wn-advanced .wn-rewrite-apply{background:#285a49;color:white;border-color:#285a49}
+.wn-rewrite-actions button:hover{box-shadow:0 0 0 2px #dce9dd}
+.wn-proof-summary{flex-wrap:wrap}
+@media(max-width:480px){.wn-rewrite-actions{grid-template-columns:1fr}}
