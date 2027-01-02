@@ -35,9 +35,10 @@ function mountSplitter(host,editor,area){
 }
 function mount({host,editors,topicId,context,title='',custom=false,liveDefault=false,level='A2',onLevel=()=>{}}){
  if(!editors.length)return;
- const engine=root.PicScribeLive, assist=root.PicScribeAssist;
+ const engine=root.PicScribeLive, assist=root.PicScribeAssist, review=root.PicScribeReview;
  let active=editors[0],start=active.selectionStart,end=active.selectionEnd,tool=liveDefault?'live':'',currentTopic=topicId||engine.identify(title||context,'')?.id||'',scope='all',levelFilter=levels.includes(level)?level:'A2',query='',category='all',limit=8,scan=false;
- let currentTitle=title||'',liveEnabled=true,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,liveMore=false,issueMore=false;
+ let currentTitle=title||'',liveEnabled=true,prediction=null,lastKey='',liveDetailsOpen=false,liveFrame=null,liveMore=false;
+ let reviewed=null,reviewCache=null,reviewMore=false;
  const allDraft=()=>editors.map(e=>e.value).join('\n');
  const compute=()=>engine.predict({title:currentTitle,topicId:custom?'':topicId,context:custom?'':context,text:allDraft(),before:active.value.slice(0,start),after:active.value.slice(end),selected:active.value.slice(start,end),level:levelFilter==='all'?level:levelFilter});
  const remember=e=>{active=e;start=e.selectionStart;end=e.selectionEnd;};
@@ -45,6 +46,12 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  const header=text('div',undefined,'wn-head');const label=text('div');label.append(text('h3','Writing Navigator'),text('p','書く内容に合わせて、今使える表現を提案します。'));header.append(label);
  const toggle=text('label',undefined,'wn-live-switch');const check=text('input');check.type='checkbox';check.checked=true;check.setAttribute('aria-label','リアルタイム提案');check.title='ライブ候補と入力チェックを切り替える';toggle.append(check,text('span','LIVE'));header.append(toggle);area.append(header);
  const contextBox=text('div',undefined,'wn-context-status');area.append(contextBox);
+ const reviewPanel=text('section',undefined,'wn-review-panel');reviewPanel.setAttribute('aria-label','英文チェック');
+ const reviewHead=text('div',undefined,'wn-review-head');const reviewTitle=text('strong','英文チェック');
+ const reviewCount=text('span','','wn-review-count');reviewCount.setAttribute('aria-live','polite');
+ const reviewCheck=button('文章を確認',()=>{reviewed={editor:active,value:active.value};reviewMore=false;renderIssues();},'wn-review-check');
+ reviewHead.append(reviewTitle,reviewCount,reviewCheck);
+ const reviewBody=text('div',undefined,'wn-review-body');reviewPanel.append(reviewHead,reviewBody);area.append(reviewPanel);
  const tabs=text('div',undefined,'wn-tools');const body=text('div',undefined,'wn-body');body.hidden=true;
  const status=text('p','','wn-status');status.setAttribute('role','status');
  const quick=text('div',undefined,'wn-quick');quick.hidden=true;
@@ -203,19 +210,52 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  }
  function applyIssue(issue,snapshot){
   const ed=snapshot.editor;if(!host.isConnected||ed.value!==snapshot.value||ed.value.slice(issue.start,issue.end)!==issue.original){status.textContent='下書きが変更されました。最新の候補を確認してください。';runLive(true);return;}
+  if(ed.maxLength>=0&&ed.value.length-issue.original.length+issue.replacement.length>ed.maxLength){status.textContent='入力の上限を超えるため修正できません。';return;}
   const caret=active===ed?start:ed.selectionStart;
   const pos=caret<=issue.start?caret:caret>=issue.end?caret+issue.replacement.length-issue.original.length:issue.start+issue.replacement.length;
   ed.setRangeText(issue.replacement,issue.start,issue.end,'preserve');ed.setSelectionRange(pos,pos);remember(ed);ed.dispatchEvent(new Event('input',{bubbles:true}));ed.focus({preventScroll:true});status.textContent='修正しました：'+issue.original+' → '+issue.replacement;
  }
+ function checkResults(){
+  const manual=reviewed?.editor===active&&reviewed.value===active.value;
+  if(!liveEnabled&&!manual)return {issues:[],hints:[],manual:false,enabled:false};
+  const draft=allDraft();
+  if(reviewCache?.editor===active&&reviewCache.value===active.value&&reviewCache.draft===draft&&reviewCache.manual===manual)return reviewCache;
+  const issues=review?review.analyze(active.value,{caret:start,complete:manual}):assist.findIssues(active.value,start);
+  const hints=review?review.contentHints(draft,{topic:currentTitle,complete:manual}):[];
+  return reviewCache={editor:active,value:active.value,draft,manual,enabled:true,issues,hints};
+ }
+ function showIssueLocation(issue,snapshot){
+  if(snapshot.editor.value!==snapshot.value)return;
+  snapshot.editor.focus({preventScroll:true});snapshot.editor.setSelectionRange(issue.start,issue.end);remember(snapshot.editor);
+ }
  function renderIssues(){
-  notice.replaceChildren();const issues=liveEnabled?assist.findIssues(active.value,start):[];notice.hidden=!issues.length;
-  if(!issues.length)return;
-  const top=text('div',undefined,'wn-issue-header');top.append(text('strong','気づき · '+issues.length+' 件'),text('small','候補を確認して修正'));notice.append(top);
+  notice.replaceChildren();reviewBody.replaceChildren();
+  const result=checkResults(),issues=result.issues,hints=result.hints;
+  notice.hidden=!liveEnabled||!issues.length;
   const snap={editor:active,value:active.value};
-  for(const issue of issues.slice(0,issueMore?12:2)){
-   const b=button('',()=>applyIssue(issue,snap),'wn-issue-fix');b.append(text('span',issue.original,'wn-issue-wrong'),text('span','→'),text('strong',issue.replacement),text('small',issue.note));b.setAttribute('aria-label',issue.original+' を '+issue.replacement+' に修正');notice.append(b);
+  reviewCount.textContent=!result.enabled?'停止中':!active.value.trim()?'':(issues.length+hints.length)+' 件の候補';
+  if(result.enabled&&active.value.trim()){
+   if(!issues.length&&!hints.length)reviewBody.append(text('p','今のルールでは指摘が見つかりません。正確さや意味を保証するものではありません。','wn-review-empty'));
+   const counts={};for(const x of [...issues,...hints])counts[x.category||'grammar']=(counts[x.category||'grammar']||0)+1;
+   if(Object.keys(counts).length){const labels=text('div',undefined,'wn-review-categories');for(const [k,n] of Object.entries(counts))labels.append(text('span',(review?.categories[k]||'文法')+' '+n,'wn-review-tag'));reviewBody.append(labels);}
+   for(const issue of issues.slice(0,reviewMore?issues.length:3)){
+    const card=text('article',undefined,'wn-review-card');
+    const original=button(issue.original,()=>showIssueLocation(issue,snap),'wn-review-original');original.title='ノートの該当箇所を選択';
+    const category=text('small',review?.categories[issue.category]||'文法','wn-review-kind');
+    const proposal=text('strong',issue.replacement,'wn-review-proposal');proposal.lang='en';
+    card.append(category,original,proposal,text('p',issue.note,'wn-review-note'));
+    if(issue.example){const example=text('p','例：'+issue.example,'wn-review-example');card.append(example);}
+    const apply=button('修正を適用',()=>applyIssue(issue,snap),'wn-review-apply');apply.setAttribute('aria-label','英文チェック：'+issue.original+' の修正を適用');card.append(apply);reviewBody.append(card);
+   }
+   if(issues.length>3)reviewBody.append(button(reviewMore?'折りたたむ':'さらに '+(issues.length-3)+' 件',()=>{reviewMore=!reviewMore;renderIssues();},'wn-review-more'));
+   for(const hint of hints){const card=text('article',undefined,'wn-review-card wn-review-content');card.append(text('small','内容・構成のヒント','wn-review-kind'),text('p',hint.note,'wn-review-note'));if(hint.example)card.append(text('p','例：'+hint.example,'wn-review-example'));reviewBody.append(card);}
+  }else if(!result.enabled)reviewBody.append(text('p','LIVEをオンにするか、文章を確認してください。','wn-review-empty'));
+  if(!liveEnabled||!issues.length)return;
+  const top=text('div',undefined,'wn-issue-header');top.append(text('strong','気づき · '+issues.length+' 件'),text('small','候補を確認して修正'));notice.append(top);
+  for(const issue of issues.slice(0,1)){
+   const b=button('',()=>applyIssue(issue,snap),'wn-issue-fix');b.append(text('span',issue.original,'wn-issue-wrong'),text('span','→'),text('strong',issue.replacement));b.setAttribute('aria-label',issue.original+' を '+issue.replacement+' に修正');notice.append(b);
   }
-  if(issues.length>2)notice.append(button(issueMore?'候補を折りたたむ':'他 '+(issues.length-2)+' 件',()=>{issueMore=!issueMore;renderIssues();},'wn-issue-more'));
+  if(issues.length>1)notice.append(button('全 '+issues.length+' 件を見る',()=>{reviewMore=true;renderIssues();reviewPanel.scrollIntoView({block:'nearest'});},'wn-issue-more'));
  }
  function renderQuick(){
   quick.replaceChildren();const possible=prediction?.suggestions.filter(x=>x.insert!==null)||[];const specific=possible.find(x=>x.label.includes('関連する表現例'));const options=specific&&possible[0]!==specific?[possible[0],specific]:possible.slice(0,2);
@@ -230,7 +270,7 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
   if(!liveEnabled){liveFrame.append(text('p','ライブ提案はオフです。必要なときに右上のLIVEをオンにしてください。','wn-live-off'));return;}
   const p=prediction||compute();const snap={editor:active,value:active.value,start,end};
   const section=text('div',undefined,'wn-live-section-title');section.append(text('strong','いま書くヒント'),text('span',p.stageLabel,'wn-live-stage'));liveFrame.append(section,text('p',p.question,'wn-live-prompt'));
-  const issue=assist.findIssues(active.value,start)[0];if(issue)liveFrame.append(text('p','入力の気づき：'+issue.original+' → '+issue.replacement+'。ノート上の候補で直せます。','wn-live-issue-note'));
+  const issue=checkResults().issues[0];if(issue)liveFrame.append(text('p','入力の気づき：'+issue.original+' → '+issue.replacement+'。ノート上の候補で直せます。','wn-live-issue-note'));
   if(p.fragment&&tool==='live')liveFrame.append(text('p','入力中：'+p.fragment,'wn-live-source'));
   const choices=text('div',undefined,'wn-live-suggestions');
   const initial=tool==='live'?3:2;const ordered=p.suggestions.slice();
@@ -266,11 +306,11 @@ function mount({host,editors,topicId,context,title='',custom=false,liveDefault=f
  }
  function changed(){runLive();}
  editors.forEach(e=>{
-  e.addEventListener('input',ev=>{remember(e);if(!ev.isComposing){changed();if(askResults.hidden)area.scrollTop=0;if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
-  e.addEventListener('compositionend',()=>{remember(e);changed();});
+  e.addEventListener('input',ev=>{remember(e);reviewed=null;reviewMore=false;if(!ev.isComposing){changed();if(askResults.hidden)area.scrollTop=0;if(tool==='frames'&&!query&&liveEnabled)refreshResults();}});
+  e.addEventListener('compositionend',()=>{remember(e);reviewed=null;changed();});
   ['focus','click','select','keyup'].forEach(ev=>e.addEventListener(ev,()=>{remember(e);changed();}));
  });
- check.addEventListener('change',()=>{liveEnabled=check.checked;runLive(true);});
+ check.addEventListener('change',()=>{liveEnabled=check.checked;reviewed=null;reviewCache=null;runLive(true);});
  host.addEventListener('wn-topic',e=>{
   currentTitle=String(e.detail||'').slice(0,250);currentTopic=engine.identify(currentTitle,'')?.id||'';scope='all';category='all';limit=8;
   runLive(true);if(tool==='ideas'||tool==='frames')update();
