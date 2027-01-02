@@ -82,3 +82,14 @@ Tests include title changes while focused, the reported My Future Dream scenario
 - At desktop widths the workspace fills the browser, and the notebook/navigator separator supports dragging, arrow keys, Home/End, and double-click to reset. Only the validated width ratio is stored locally. Narrow screens use a stacked layout.
 - Vocabulary search occupies the right pane while results are open. Candidate words, meanings, example phrases, and insertion buttons have larger, readable typography. Recently requested terms can be recalled during the session.
 - The microphone is explicitly toggled on/off; continuous Japanese recognition processes finalized utterances, extracts common conversational query frames, retains recent terms, and resumes after normal browser recognition endings. It stops on a hidden tab, leaving the studio, permission/service errors, or repeated rapid endings. Browser/device support varies, and real speech recognition may use a browser-provided remote service.
+
+## Local Writing Review
+
+Free Writing and Navigator writing now use `js/navigator/review.js` in addition to the previous spelling checker and a curated safe subset of the natural-expression bank. It evaluates recurring learner constructions (subject–verb agreement, inflected verbs, modals, causatives, verb complements, countability, articles, collocations, word order and redundancy). A conservative whole-draft pass can suggest checking repeated sentences, contradictory first-person claims, unsupported opinions and sentence structure; it does not score the student's ideas or infer arbitrary meaning.
+
+- Live review operates on completed words; **文章を確認** also checks the last word, even when LIVE is off.
+- The review panel distinguishes grammar, usage, spelling, clarity and optional content/structure advice. The original span can be selected, and a correction is applied only by the learner, only to the unchanged exact span, subject to the editor's length limit.
+- Overlapping fixes are resolved in favor of the more specific phrase. Every edit triggers a fresh check. Zero local matches is not a guarantee of correctness.
+- No draft text leaves the browser. There is no paid API, external model, or automatic deployment. This is a deterministic local assistant, not a comprehensive semantic language model or Grammarly-equivalent system.
+
+Regression checks: `node tests/review-tests.cjs`, followed by the existing `node tests/run-tests.cjs` browser suite in an environment with Chromium. The reported sentence “I think a dream always makes people forward to the path.” is covered along with valid/unfinished controls.

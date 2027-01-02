@@ -303,3 +303,27 @@ body:has(#writing-studio:not(.hidden)) #app-wrapper{max-width:none;width:100%}
 @media(max-width:899px){.wn-panel.wn-search-active .wn-ask-list{grid-template-columns:minmax(0,1fr)}}
 .wn-ask-list{grid-auto-rows:max-content}
 @media(max-width:899px){.ws-live-notebook .ws-footer{position:static;background:transparent}}
+
+/* Local writing review: concise summary and learners' optional corrections. */
+.wn-review-panel{background:#f5f8ef;border:1px solid #ccd7c9;border-radius:9px;padding:7px 9px;margin:0 0 8px;min-width:0;flex-shrink:0}
+.wn-review-head{display:flex;align-items:center;gap:7px;color:#244f3e;font-size:13px;flex-wrap:wrap}
+.wn-review-count{font-size:12px;color:#587060}
+.ws-studio .wn-review-check{margin-left:auto;font-size:12px;min-height:34px;border:1px solid #c3d2c4;background:#fffefa;color:#244f3e;padding:4px 9px;border-radius:6px}
+.wn-review-body{display:grid;gap:6px;max-height:290px;overflow-y:auto;overscroll-behavior:contain}
+.wn-review-body:empty{display:none}
+.wn-review-empty{font-size:12px;color:#557063;margin:5px 0 0;line-height:1.45}
+.wn-review-categories{display:flex;gap:4px;flex-wrap:wrap;margin-top:5px}
+.wn-review-tag{background:#e5ede0;border:1px solid #d3dfce;color:#325b47;border-radius:5px;padding:3px 6px;font-size:11px;font-weight:700}
+.wn-review-card{min-width:0;background:#fffefa;border:1px solid #d6dfd0;border-left:4px solid #bc7649;border-radius:7px;padding:8px;display:grid;gap:4px;overflow-wrap:anywhere}
+.wn-review-card.wn-review-content{border-left-color:#798eaa}
+.wn-review-kind{font-size:11px;font-weight:750;color:#5c6b5d}
+.ws-studio .wn-review-original{display:block;max-width:100%;text-align:left;color:#a14832;background:#fff7ed;border:0;padding:3px 5px;font-size:14px;text-decoration:underline;text-decoration-style:wavy;text-underline-offset:3px;overflow-wrap:anywhere;white-space:normal}
+.wn-review-proposal{font-size:15px;font-weight:750;color:#205f42;line-height:1.45}
+.wn-review-note,.wn-review-example{font-size:12px;color:#526657;line-height:1.5;margin:0}
+.wn-review-example{color:#708174}
+.ws-studio .wn-review-apply,.ws-studio .wn-review-more{justify-self:start;min-height:34px;background:#285a49;color:#fff;border:1px solid #285a49;border-radius:6px;font-size:12px;padding:5px 10px}
+.ws-studio .wn-review-more{color:#285a49;background:#fffefa}
+.ws-studio .wn-issue-fix{max-width:100%;flex-wrap:wrap;text-align:left;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:760px){.wn-review-body{max-height:230px}.wn-review-proposal{font-size:15px}.ws-studio .wn-review-check,.ws-studio .wn-review-apply{min-height:40px}}
+
+.wn-panel.wn-search-active .wn-review-panel{display:none}
